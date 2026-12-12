@@ -70,7 +70,7 @@ const policyDefs={
  bessarabia_romania_all:{name:'Передача всей Бессарабии Румынии',cost:17,kind:'transfer',to:'ROU',match:p=>p.cid==='RUS'&&isBessarabia(p)},
  bessarabia_free_no_trans:{name:'Освобождение Бессарабии без Приднестровья',cost:10,kind:'independence',match:p=>p.cid==='RUS'&&isBessarabia(p)&&!isTransnistria(p)},
  bessarabia_free_all:{name:'Освобождение всей Бессарабии',cost:15,kind:'independence',match:p=>p.cid==='RUS'&&isBessarabia(p)},
- poland:{name:'Освобождение Королевства Польского',cost:20,kind:'independence',match:p=>p.cid==='RUS'&&p.cx>=14&&p.cx<=24.5&&p.cy>=49&&p.cy<=56.5},
+ poland:{name:'Освобождение Королевства Польского',cost:20,kind:'independence',match:p=>/Bialystok|Warszawa|Warsaw|Lublin|Kielce|Lodz|Płock|Plock|Augustov|Sūduva/i.test(p.name||'')&&['RUS','POL'].includes(p.cid)},
  karelia:{name:'Автономия Карелии',cost:6,kind:'autonomy',match:p=>p.cid==='RUS'&&((/Olonets|Kola|Onega|Petrozavodsk/i.test(p.name||''))||(p.cx>=30&&p.cx<=38&&p.cy>=61&&p.cy<=68))},
  caucasus:{name:'Автономия Кавказа',cost:12,kind:'autonomy',match:p=>p.cid==='RUS'&&p.cx>=37&&p.cx<=50&&p.cy>=38&&p.cy<=48},
  bashkortostan:{name:'Автономия Башкортостана',cost:6,kind:'autonomy',match:p=>p.cid==='RUS'&&(/Orenburg|Ufa|Sterlitamak|Bashkort/i.test(p.name||''))},
