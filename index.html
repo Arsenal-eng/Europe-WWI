@@ -40,7 +40,7 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
 <script>
 const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([46,16],4);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:10}).addTo(map);
-let colors={};let regions=[],countries=[],regionLayer=L.featureGroup().addTo(map),cityLayer=L.layerGroup();let regionByCid={},regionLayers=[],selectedLayer=null,showNames=true;
+let colors={};let regions=[],countries=[],mapCities=[],regionLayer=L.featureGroup().addTo(map),cityLayer=L.layerGroup();let regionByCid={},regionLayers=[],selectedLayer=null,showNames=true;
 const ru={DEU:'Германская империя',RUS:'Российская империя',TUR:'Османская империя',AUT:'Австрийская часть Австро-Венгрии',HUN:'Венгерская часть Австро-Венгрии',GBR:'Великобритания и Ирландия',FRA:'Французская республика',ITA:'Итальянское королевство',ESP:'Королевство Испания',PRT:'Португалия',NLD:'Нидерланды',BEL:'Бельгия',DNK:'Дания',NOR:'Норвегия',SWE:'Швеция',FIN:'Великое княжество Финляндское',GRC:'Греция',SRB:'Сербия',MNE:'Черногория',BGR:'Болгария',ROU:'Румыния',ALB:'Албания',BIH:'Босния и Герцеговина',POL:'Царство Польское',CHE:'Швейцария',LUX:'Люксембург',AND:'Андорра',MCO:'Монако',LIE:'Лихтенштейн',ICE:'Исландия',FAR:'Фарерские острова',GIB:'Гибралтар',MLT:'Мальта',CYP:'Кипр',EGY:'Египет',TUN:'Тунис',LBY:'Триполитания',CYR:'Киренаика',MAR:'Французский протекторат в Марокко',MOR:'Испанский протекторат в Марокко',IFN:'Сиди-Ифни',TDS:'Южные территории Алжира',XNM:'Нейтральный Морене',UKN:'Неопределённая территория',JMY:'Ян-Майен'};
 function countryName(cid,source){if(cid==='AUT'||cid==='HUN'||cid==='BIH')return 'Австро-Венгрия';return ru[cid]||source||cid}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -57,7 +57,7 @@ async function dbPut(value){const db=await openDB();return new Promise((resolve,
 const medThreshold={FRA:34,MAR:28,MOR:27,IFN:28,TUN:30,LBY:25,CYR:27,TDS:33.5,EGY:22,TUR:30};
 function isInTheatre(p){const x=Number(p.cx),y=Number(p.cy),cid=p.cid;if(x>=-25&&x<=56&&y>=34&&y<=73&&cid!=='IRN')return true;return Object.prototype.hasOwnProperty.call(medThreshold,cid)&&x>=-18&&x<=40&&y>=medThreshold[cid]&&y<34}
 function theatreCity(f){const c=f.geometry?.coordinates||[];return c.length>=2&&c[0]>=-25&&c[0]<=56&&((c[1]>=30&&c[1]<=73)||(c[0]>=-18&&c[0]<=40&&c[1]>=22&&c[1]<30))}
-async function displayMapData(data){regionLayer.clearLayers();cityLayer.clearLayers();regionByCid={};regionLayers=[];selectedLayer=null;regions=data.regions||[];countries=data.countries||[];sourceCountry={};colors={};countries.forEach(p=>{sourceCountry[p.cid]=p.name||p.cid;colors[p.cid]=p.color||'#9b9b91'});regions.forEach(addRegion);(data.cities||[]).forEach(addCity);buildList();document.getElementById('loading').style.display='none';map.fitBounds([[20,-19],[72,49]],{padding:[8,8]});const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first);renderPolicyState?.()}
+async function displayMapData(data){regionLayer.clearLayers();cityLayer.clearLayers();regionByCid={};regionLayers=[];selectedLayer=null;regions=data.regions||[];countries=data.countries||[];mapCities=data.cities||[];sourceCountry={};colors={};countries.forEach(p=>{sourceCountry[p.cid]=p.name||p.cid;colors[p.cid]=p.color||'#9b9b91'});regions.forEach(addRegion);mapCities.forEach(addCity);buildList();document.getElementById('loading').style.display='none';map.fitBounds([[20,-19],[72,49]],{padding:[8,8]});const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first);renderPolicyState?.()}
 async function importMapFile(file){document.getElementById('loading').textContent='Читаю архив LOT4…';const zip=await JSZip.loadAsync(file);const read=async n=>{const f=zip.file(n);if(!f)throw Error('В архиве отсутствует '+n);return JSON.parse(await f.async('string'))};const [r,c,city]=await Promise.all([read('region_simple.json'),read('country_simple.json'),read('city.json')]);const countries=(c.features||[]).map(f=>f.properties||{});const meta=Object.fromEntries(countries.map(p=>[p.cid,p]));const regions=(r.features||[]).filter(f=>isInTheatre(f.properties||{})).map(f=>{const p=f.properties||{},m=meta[p.cid]||{};return {...f,properties:{...p,countryName:m.name||p.cid,countryColor:m.color||'#9b9b91'}}});const data={regions,countries,cities:(city.features||[]).filter(theatreCity)};await dbPut(data);document.getElementById('loading').textContent='Карта загружена';await displayMapData(data)}
 
 (async()=>{try{const saved=await dbGet();if(saved){await displayMapData(saved);return}document.getElementById('loading').innerHTML='Карта ещё не сохранена в этом браузере. Автоматическая загрузка архива будет добавлена отдельно.'}catch(err){document.getElementById('loading').textContent='Выберите файл LOT4 .map';console.error(err)}})();
@@ -76,7 +76,7 @@ const policyDefs={
  bashkortostan:{name:'Автономия Башкортостана',cost:6,kind:'autonomy',match:p=>p.cid==='RUS'&&(/Orenburg|Ufa|Sterlitamak|Bashkort/i.test(p.name||''))},
  tatarstan:{name:'Автономия Татарстана',cost:6,kind:'autonomy',match:p=>p.cid==='RUS'&&(/Kazan|Chistopol|Tatar/i.test(p.name||''))}
 };
-function isBessarabia(p){return /Bessarabia|Chisnau/i.test(p.name||'')}
+function isBessarabia(p){return /Bessarabia|Chisnau|Transdniester/i.test(p.name||'')}
 function isTransnistria(p){return /Transdniester/i.test(p.name||'')}
 let regimeStability=Number(localStorage.getItem('e1914_stability')||0);
 let adoptedPolicies=new Set(JSON.parse(localStorage.getItem('e1914_policies')||'[]'));
@@ -109,7 +109,7 @@ document.querySelectorAll('[data-policy]').forEach(btn=>btn.addEventListener('cl
  if(!result.changed){document.getElementById('policy-status').textContent='Не удалось найти подходящие регионы на этой карте. Указ не принят.';return;}
  adoptedPolicies.add(key);policyEffects[key]=result;regimeStability=Math.max(-100,regimeStability-def.cost);
  localStorage.setItem('e1914_stability',String(regimeStability));localStorage.setItem('e1914_policies',JSON.stringify([...adoptedPolicies]));localStorage.setItem('e1914_policy_effects',JSON.stringify(policyEffects));
- await dbPut({regions,countries,cities:[]});renderPolicyState();
+ await dbPut({regions,countries,cities:mapCities});renderPolicyState();
 }));
 renderPolicyState();
 
