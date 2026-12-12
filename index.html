@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EUROPE 1914 — Grand Strategy</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.css">
 <style>
 :root{--bg:#101820;--panel:#17232d;--panel2:#1d2b36;--line:#334653;--text:#e8e4d8;--muted:#9eabb0;--gold:#c7a86a;--red:#a84b45}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Georgia,serif;overflow:hidden}
@@ -29,14 +30,15 @@ h1{font-size:23px;margin:7px 0 2px;font-weight:normal}h2{font-size:16px;font-wei
 </head>
 <body>
 <header><div><div class="brand">EUROPE 1914</div><div class="sub">GRAND STRATEGY • THE JULY CRISIS</div></div><div class="topright"><span>СЦЕНАРИЙ: ПЕРЕД ВОЙНОЙ</span><span class="date">1 ЯНВАРЯ 1914</span></div></header>
-<main><div style="position:relative"><div id="map"></div><div id="loading">Загрузка исторической карты…</div></div>
+<main><div style="position:relative"><div id="map"></div><div id="loading">Загрузка границ Европы, 1914…</div></div>
 <aside>
  <div class="section"><div class="eyebrow">Выбранная держава</div><span class="country-flag" id="flag">🌍</span><h1 id="name">Европа, 1914</h1><div class="muted" id="capital">Выберите страну на карте</div><div class="stats"><div class="stat"><b id="status">—</b><small>Статус</small></div><div class="stat"><b id="precision">—</b><small>Точность рубежей</small></div></div></div>
  <div class="section"><h2>Политическая обстановка</h2><div class="muted" id="description">Европа стоит на пороге масштабного кризиса. Выберите державу, чтобы изучить её положение.</div><div class="legend"><span><i class="dot" style="background:#a84b45"></i>Центральные державы</span><span><i class="dot" style="background:#477a9c"></i>Антанта</span><span><i class="dot" style="background:#b59a58"></i>Нейтральные</span></div></div>
  <div id="country-list"></div>
- <div class="footer">Границы: Historical Basemaps (CC BY 4.0 / GPL-3.0 source repository). Реконструкция политической карты 1914 года; отдельные исторические рубежи приблизительны. Карта не является современной политической картой.</div>
+ <div class="footer">Основа: University of Minnesota, Historic National Boundaries, слой Year_1914 (атласы Rand McNally и Bartholomew, 1914). Проекция Web Mercator. Нарисованные области сохраняются в этом браузере; экспорт доступен в GeoJSON.</div>
 </aside></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.min.js"></script>
 <script>
 const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([50,15],4);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:9}).addTo(map);
@@ -61,8 +63,9 @@ const descriptions={
  'Italy':'Королевство Италия формально входит в Тройственный союз, но его отношения с Австро-Венгрией напряжённые.',
  'Serbia':'Балканское королевство усилилось после войн 1912–1913 годов. Его национальные амбиции вызывают тревогу в Вене.'
 };
-let layerByName={}, selected=null, features=[];
-function displayName(f){return ru[f.properties.NAME]||f.properties.NAME}
+let layerByName={}, selected=null, features=[], baseLayer=L.featureGroup().addTo(map);
+const customRegions=L.featureGroup().addTo(map);
+function displayName(f){return ru[f.properties.NAME]||f.properties.NAME||'Без названия'}
 function faction(name){return alliance[name]||'other'}
 function style(f){const a=faction(f.properties.NAME);return{color:'#4c5558',weight:.8,opacity:.9,fillColor:colors[a]||colors.other,fillOpacity:.68}}
 function selectFeature(f,layer){
@@ -73,31 +76,99 @@ function selectFeature(f,layer){
  document.getElementById('capital').textContent=capitals[n]?'Столица: '+capitals[n]:'Политическое образование 1914 года';
  document.getElementById('flag').textContent=faction(n)==='central'?'⚔️':faction(n)==='entente'?'🛡️':'🏛️';
  document.getElementById('status').textContent=faction(n)==='central'?'Центральные державы':faction(n)==='entente'?'Антанта':'Нейтралитет / прочие';
- const prec=Number(p.BORDERPRECISION||0);document.getElementById('precision').textContent=prec===3?'Высокая':prec===2?'Средняя':prec===1?'Приблизительная':'Не указана';
- document.getElementById('description').textContent=descriptions[n]||('Территория: '+(p.SUBJECTO||p.PARTOF||p.NAME)+'. Исторические границы отображены по реконструкции на 1914 год.');
+ document.getElementById('precision').textContent='Атлас 1914';
+ document.getElementById('description').textContent=descriptions[n]||('Историческая граница по атласам 1914 года. Название в источнике: '+n+'.');
 }
 function addFeature(f){
- const layer=L.geoJSON(f,{style,onEachFeature:(feature,l)=>{l.on('click',()=>selectFeature(feature,l));l.bindTooltip(displayName(feature),{sticky:true});}}).addTo(map);
+ const layer=L.geoJSON(f,{style,onEachFeature:(feature,l)=>{l.on('click',()=>selectFeature(feature,l));l.bindTooltip(displayName(feature),{sticky:true});}}).addTo(baseLayer);
  layerByName[f.properties.NAME]=layer;
 }
-fetch('https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1914.geojson')
-.then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()})
-.then(data=>{
- features=data.features.filter(f=>{
-  const b=L.geoJSON(f).getBounds();return b.isValid()&&b.intersects(L.latLngBounds(bounds));
+function withinEurope(f){
+ const b=L.geoJSON(f).getBounds();
+ return b.isValid()&&b.intersects(L.latLngBounds(bounds));
+}
+async function load1914(){
+ const root='https://services.arcgis.com/8df8p0NlLFEShl0r/arcgis/rest/services/Historic_National_Boundaries_NEW/FeatureServer/6/query';
+ let offset=0, all=[];
+ while(true){
+  const q=new URLSearchParams({where:'1=1',outFields:'*',returnGeometry:'true',outSR:'4326',f:'geojson',resultOffset:String(offset),resultRecordCount:'1000',orderByFields:'OBJECTID'});
+  const response=await fetch(root+'?'+q.toString());
+  if(!response.ok)throw Error('ArcGIS HTTP '+response.status);
+  const data=await response.json();
+  if(data.error)throw Error(data.error.message||'Ошибка ArcGIS');
+  const batch=data.features||[];
+  all=all.concat(batch);
+  if(!data.exceededTransferLimit||batch.length===0)break;
+  offset+=batch.length;
+  if(offset>10000)break;
+ }
+ return all.filter(withinEurope);
+}
+function saveRegions(){
+ try{localStorage.setItem('europe1914_custom_regions',JSON.stringify(customRegions.toGeoJSON()))}catch(e){console.warn('Не удалось сохранить области',e)}
+}
+function addCustomRegion(feature){
+ const layer=L.geoJSON(feature,{style:{color:'#f0d28a',weight:2,fillColor:'#d6a94f',fillOpacity:.25}});
+ layer.eachLayer(l=>{
+  l.bindPopup('<b>'+String(feature.properties.name||'Историческая область')+'</b><br><small>Пользовательская область</small>');
+  l.on('pm:edit',saveRegions);
+  l.on('pm:remove',saveRegions);
  });
+ customRegions.addLayer(layer);
+}
+function restoreRegions(){
+ try{
+  const saved=JSON.parse(localStorage.getItem('europe1914_custom_regions')||'{"type":"FeatureCollection","features":[]}');
+  (saved.features||[]).forEach(addCustomRegion);
+ }catch(e){console.warn('Сохранённые области повреждены',e)}
+}
+map.pm.addControls({position:'topleft',drawMarker:false,drawCircle:false,drawCircleMarker:false,drawPolyline:false,drawRectangle:false,drawText:false,editMode:true,dragMode:false,cutPolygon:true,removalMode:true,rotateMode:false});
+map.on('pm:create',e=>{
+ const name=prompt('Название исторической области:','Новая историческая область');
+ if(name===null){e.layer.remove();return}
+ const feature=e.layer.toGeoJSON();
+ feature.properties={...(feature.properties||{}),name:name.trim()||'Без названия',kind:'custom-historical-region'};
+ e.layer.remove();
+ addCustomRegion(feature);
+ saveRegions();
+});
+map.on('pm:remove',saveRegions);
+const exportControl=L.control({position:'topright'});
+exportControl.onAdd=function(){
+ const div=L.DomUtil.create('div','leaflet-bar');
+ div.style.cssText='background:#17232d;padding:5px 8px;color:#e8e4d8;font:12px Arial;cursor:pointer;border:1px solid #334653';
+ div.innerHTML='Экспорт областей';
+ L.DomEvent.disableClickPropagation(div);
+ div.onclick=()=>{
+  const data=JSON.stringify(customRegions.toGeoJSON(),null,2);
+  const blob=new Blob([data],{type:'application/geo+json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='europe-1914-historical-regions.geojson';a.click();URL.revokeObjectURL(url);
+ };
+ return div;
+};
+exportControl.addTo(map);
+restoreRegions();
+load1914().then(data=>{
+ features=data;
  features.forEach(addFeature);
  document.getElementById('loading').style.display='none';
  map.fitBounds(bounds,{padding:[10,10]});
  const list=document.getElementById('country-list');
- const seen=new Set();
- features.map(f=>f.properties.NAME).filter(n=>ru[n]&&!seen.has(n)&&seen.add(n)).sort((a,b)=>displayName({properties:{NAME:a}}).localeCompare(displayName({properties:{NAME:b}}),'ru')).forEach(n=>{
-  const el=document.createElement('div');el.className='country';el.innerHTML='<span>'+ru[n]+'</span><span>'+(faction(n)==='central'?'Центр':faction(n)==='entente'?'Антанта':'Нейтр.')+'</span>';
-  el.onclick=()=>{const l=layerByName[n];if(l){map.fitBounds(l.getBounds(),{maxZoom:6});selectFeature(l.feature,l);document.querySelectorAll('.country').forEach(x=>x.classList.remove('active'));el.classList.add('active')}};
+ const names=[...new Set(features.map(f=>f.properties.NAME).filter(Boolean))].sort((a,b)=>(ru[a]||a).localeCompare(ru[b]||b,'ru'));
+ names.forEach(n=>{
+  const el=document.createElement('div');el.className='country';
+  el.innerHTML='<span>'+((ru[n]||n).replace(/</g,'&lt;'))+'</span><span>'+ (faction(n)==='central'?'Центр':faction(n)==='entente'?'Антанта':'Проч.')+'</span>';
+  el.onclick=()=>{
+   const l=layerByName[n];if(l){map.fitBounds(l.getBounds(),{maxZoom:6});selectFeature(l.feature,l);document.querySelectorAll('.country').forEach(x=>x.classList.remove('active'));el.classList.add('active')}
+  };
   list.appendChild(el);
  });
- if(layerByName['German Empire'])selectFeature(layerByName['German Empire'].feature,layerByName['German Empire']);
-})
-.catch(err=>{document.getElementById('loading').textContent='Не удалось загрузить карту. Проверьте подключение к интернету.';console.error(err)});
+ const first=layerByName['German Empire']||baseLayer.getLayers()[0];
+ if(first){const layer=first.feature?first:first.getLayers?.()[0];if(layer?.feature)selectFeature(layer.feature,layer)}
+}).catch(err=>{
+ document.getElementById('loading').textContent='Ошибка загрузки GIS-карты. Проверьте подключение и повторите.';
+ console.error(err);
+});
 </script>
 </body></html>
