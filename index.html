@@ -7,168 +7,57 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.css">
 <style>
-:root{--bg:#101820;--panel:#17232d;--panel2:#1d2b36;--line:#334653;--text:#e8e4d8;--muted:#9eabb0;--gold:#c7a86a;--red:#a84b45}
+:root{--bg:#101820;--panel:#17232d;--panel2:#1d2b36;--line:#334653;--text:#e8e4d8;--muted:#9eabb0;--gold:#c7a86a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Georgia,serif;overflow:hidden}
-header{height:64px;background:#111b23;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;gap:14px}
-.brand{font:700 19px/1.1 Georgia;letter-spacing:2px;color:var(--gold)}.sub{font:10px Arial;letter-spacing:2px;color:var(--muted);margin-top:4px}
-.topright{display:flex;align-items:center;gap:18px;font:12px Arial;color:var(--muted)}.date{color:var(--gold);font-weight:bold;font-size:14px}
-main{height:calc(100vh - 64px);display:grid;grid-template-columns:minmax(0,1fr) 310px}
-#map{height:100%;width:100%;background:#c9d2d0}
-aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.section{padding:16px;border-bottom:1px solid var(--line)}.eyebrow{font:10px Arial;letter-spacing:1.8px;color:var(--gold);text-transform:uppercase}
-h1{font-size:23px;margin:7px 0 2px;font-weight:normal}h2{font-size:16px;font-weight:normal;margin:0 0 12px}
-.muted{color:var(--muted)}.country-flag{font-size:28px;float:right}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}.stat{background:var(--panel2);padding:9px;border:1px solid #293b47}.stat b{display:block;color:var(--gold);font:16px Arial}.stat small{color:var(--muted);font:10px Arial;text-transform:uppercase}
-#country-list{overflow:auto;padding:12px;flex:1}.country{padding:9px 10px;border:1px solid transparent;border-bottom-color:#293a45;cursor:pointer;display:flex;justify-content:space-between;gap:8px}.country:hover,.country.active{background:#243541;border-color:#536575}.country span:last-child{color:var(--muted);font:11px Arial}
-.legend{display:flex;flex-wrap:wrap;gap:8px 12px;font:11px Arial;color:var(--muted);margin-top:8px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-.footer{padding:11px 15px;color:var(--muted);font:10px/1.5 Arial;border-top:1px solid var(--line)}
-#loading{position:absolute;z-index:500;top:76px;left:16px;background:#17232deE;padding:10px 14px;border:1px solid var(--line);color:var(--gold);font:12px Arial}
-.leaflet-container{font-family:Georgia,serif}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#17232d;color:var(--text)}.leaflet-popup-content{font-size:13px}
-.leaflet-control-attribution{font-size:9px!important}
-@media(max-width:760px){header{height:56px;padding:0 12px}.brand{font-size:15px}.topright{gap:8px;font-size:10px}main{height:calc(100vh - 56px);grid-template-columns:1fr;grid-template-rows:58% 42%}aside{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto}.section{padding:10px}.section:first-child{grid-column:1/3}h1{font-size:18px}.stats{margin-top:7px;gap:5px}.stat{padding:5px}#country-list{padding:5px}.country{padding:5px;font-size:11px}.footer{grid-column:1/3}}
+header{height:62px;background:#111b23;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:12px}.brand{font-weight:bold;font-size:19px;letter-spacing:2px;color:var(--gold)}.sub{font:10px Arial;letter-spacing:2px;color:var(--muted);margin-top:3px}.topright{font:12px Arial;color:var(--muted);display:flex;gap:14px;align-items:center}.date{color:var(--gold);font-weight:bold}
+main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 330px}#map{height:100%;width:100%;background:#c9d2d0}aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.section{padding:14px;border-bottom:1px solid var(--line)}.eyebrow{font:10px Arial;letter-spacing:1.8px;color:var(--gold);text-transform:uppercase}h1{font-size:21px;font-weight:normal;margin:6px 0 2px}h2{font-size:15px;font-weight:normal;margin:0 0 10px}.muted{color:var(--muted)}.flag{float:right;font-size:24px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}.stat{background:var(--panel2);padding:8px;border:1px solid #293b47}.stat b{display:block;color:var(--gold);font:16px Arial}.stat small{color:var(--muted);font:10px Arial;text-transform:uppercase}.search{width:100%;background:#101a22;color:var(--text);border:1px solid var(--line);padding:9px;margin:0 0 8px;outline:none}.toggles{display:flex;gap:12px;flex-wrap:wrap;font:11px Arial;color:var(--muted)}.toggles label{display:flex;gap:5px;align-items:center}#country-list{overflow:auto;padding:8px 12px;flex:1}.country{padding:8px 9px;border:1px solid transparent;border-bottom-color:#293a45;cursor:pointer;display:flex;justify-content:space-between;gap:8px}.country:hover,.country.active{background:#243541;border-color:#536575}.country small{color:var(--muted);font:10px Arial}.footer{padding:9px 13px;color:var(--muted);font:10px/1.45 Arial;border-top:1px solid var(--line)}#loading{position:absolute;z-index:500;top:12px;left:12px;background:#17232dee;padding:10px 14px;border:1px solid var(--line);color:var(--gold);font:12px Arial}.leaflet-container{font-family:Georgia,serif}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#17232d;color:var(--text)}.leaflet-popup-content{font-size:13px}.leaflet-tooltip{background:#17232d;color:#eee;border:1px solid #536575;box-shadow:none}.leaflet-tooltip:before{display:none}.leaflet-control-attribution{font-size:9px!important}
+@media(max-width:760px){header{height:54px;padding:0 10px}.brand{font-size:15px}.topright{font-size:10px;gap:6px}main{height:calc(100vh - 54px);grid-template-columns:1fr;grid-template-rows:57% 43%}aside{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto}.section:first-child{grid-column:1/3;padding:9px}.section:nth-child(2){padding:8px}h1{font-size:17px}.stats{margin-top:6px}.stat{padding:5px}#country-list{padding:4px}.country{padding:5px;font-size:11px}.footer{grid-column:1/3;padding:6px 9px}}
 </style>
 </head>
 <body>
 <header><div><div class="brand">EUROPE 1914</div><div class="sub">GRAND STRATEGY • THE JULY CRISIS</div></div><div class="topright"><span>СЦЕНАРИЙ: ПЕРЕД ВОЙНОЙ</span><span class="date">1 ЯНВАРЯ 1914</span></div></header>
-<main><div style="position:relative"><div id="map"></div><div id="loading">Загрузка границ Европы, 1914…</div></div>
+<main><div style="position:relative;min-width:0"><div id="map"></div><div id="loading">Загрузка региональной карты LOT4…</div></div>
 <aside>
- <div class="section"><div class="eyebrow">Выбранная держава</div><span class="country-flag" id="flag">🌍</span><h1 id="name">Европа, 1914</h1><div class="muted" id="capital">Выберите страну на карте</div><div class="stats"><div class="stat"><b id="status">—</b><small>Статус</small></div><div class="stat"><b id="precision">—</b><small>Точность рубежей</small></div></div></div>
- <div class="section"><h2>Политическая обстановка</h2><div class="muted" id="description">Европа стоит на пороге масштабного кризиса. Выберите державу, чтобы изучить её положение.</div><div class="legend"><span><i class="dot" style="background:#a84b45"></i>Центральные державы</span><span><i class="dot" style="background:#477a9c"></i>Антанта</span><span><i class="dot" style="background:#b59a58"></i>Нейтральные</span></div></div>
+ <div class="section"><div class="eyebrow">Выбранная территория</div><span class="flag" id="flag">🌍</span><h1 id="name">Европа, 1914</h1><div class="muted" id="owner">Выберите регион на карте</div><div class="stats"><div class="stat"><b id="region-count">—</b><small>Регионов</small></div><div class="stat"><b id="country-count">—</b><small>Образований</small></div></div></div>
+ <div class="section"><h2>Европа и Средиземноморье</h2><label style="display:block;background:#243541;border:1px solid #536575;padding:8px;margin-bottom:8px;text-align:center;cursor:pointer;color:#e8e4d8;font:12px Arial">Загрузить LOT4 .map<input id="map-file" type="file" accept=".map,.zip,application/zip" style="display:none"></label><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
  <div id="country-list"></div>
- <div class="footer">Основа: University of Minnesota, Historic National Boundaries, слой Year_1914 (атласы Rand McNally и Bartholomew, 1914). Проекция Web Mercator. Нарисованные области сохраняются в этом браузере; экспорт доступен в GeoJSON.</div>
+ <div class="footer">Геометрия: пользовательский файл Lungs of Tungsten IV: The Great War. Включены европейские регионы и средиземноморское побережье Северной Африки, Анатолия и Левант. Регионы можно рисовать и редактировать; свои области сохраняются в этом браузере и экспортируются в GeoJSON.</div>
 </aside></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([50,15],4);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:9}).addTo(map);
-const bounds=[[-2,-15],[73,48]];
-const alliance={
- 'German Empire':'central','Austria-Hungary':'central','Ottoman Empire':'central','Bulgaria':'central',
- 'Russian Empire':'entente','France':'entente','United Kingdom':'entente','Great Britain':'entente','Serbia':'entente','Belgium':'entente','Montenegro':'entente',
- 'Spain':'neutral','Portugal':'neutral','Netherlands':'neutral','Switzerland':'neutral','Italy':'neutral','Romania':'neutral','Sweden':'neutral','Norway':'neutral','Denmark':'neutral','Greece':'neutral','Albania':'neutral','Luxembourg':'neutral'
-};
-const colors={central:'#a84b45',entente:'#477a9c',neutral:'#b59a58',other:'#8b9290'};
-const ru={
- 'German Empire':'Германская империя','Austria-Hungary':'Австро-Венгрия','Russian Empire':'Российская империя','Ottoman Empire':'Османская империя','France':'Франция','United Kingdom':'Великобритания','Great Britain':'Великобритания','Serbia':'Сербия','Belgium':'Бельгия','Bulgaria':'Болгария','Montenegro':'Черногория','Italy':'Италия','Romania':'Румыния','Greece':'Греция','Spain':'Испания','Portugal':'Португалия','Netherlands':'Нидерланды','Switzerland':'Швейцария','Sweden':'Швеция','Norway':'Норвегия','Denmark':'Дания','Albania':'Албания','Luxembourg':'Люксембург'
-};
-const capitals={'German Empire':'Берлин','Austria-Hungary':'Вена','Russian Empire':'Санкт-Петербург','Ottoman Empire':'Константинополь','France':'Париж','United Kingdom':'Лондон','Great Britain':'Лондон','Serbia':'Белград','Belgium':'Брюссель','Bulgaria':'София','Montenegro':'Цетине','Italy':'Рим','Romania':'Бухарест','Greece':'Афины','Spain':'Мадрид','Portugal':'Лиссабон','Netherlands':'Амстердам','Switzerland':'Берн','Sweden':'Стокгольм','Norway':'Христиания','Denmark':'Копенгаген','Albania':'Валона','Luxembourg':'Люксембург'};
-const descriptions={
- 'German Empire':'Вторая империя объединяет германские государства под властью кайзера Вильгельма II. Берлин опасается стратегического окружения.',
- 'Austria-Hungary':'Дуалистическая монархия Габсбургов. Национальные противоречия и кризис на Балканах угрожают устойчивости империи.',
- 'Russian Empire':'Самая большая европейская держава. Россия поддерживает Сербию и соперничает с Австро-Венгрией за влияние на Балканах.',
- 'Ottoman Empire':'Империя переживает длительный кризис и последствия Балканских войн. Контроль над проливами остаётся стратегическим вопросом.',
- 'France':'Третья республика связана союзом с Россией и стремится сохранить баланс сил на континенте.',
- 'United Kingdom':'Британская империя обладает крупнейшим флотом и внимательно следит за ростом германской морской мощи.',
- 'Italy':'Королевство Италия формально входит в Тройственный союз, но его отношения с Австро-Венгрией напряжённые.',
- 'Serbia':'Балканское королевство усилилось после войн 1912–1913 годов. Его национальные амбиции вызывают тревогу в Вене.'
-};
-let layerByName={}, selected=null, features=[], baseLayer=L.featureGroup().addTo(map);
-const customRegions=L.featureGroup().addTo(map);
-function displayName(f){return ru[f.properties.NAME]||f.properties.NAME||'Без названия'}
-function faction(name){return alliance[name]||'other'}
-function style(f){const a=faction(f.properties.NAME);return{color:'#4c5558',weight:.8,opacity:.9,fillColor:colors[a]||colors.other,fillOpacity:.68}}
-function selectFeature(f,layer){
- if(selected) selected.setStyle(style(selected.feature));
- selected=layer;layer.setStyle({color:'#fff0c4',weight:2.4,fillOpacity:.9});
- const p=f.properties,n=p.NAME;
- document.getElementById('name').textContent=displayName(f);
- document.getElementById('capital').textContent=capitals[n]?'Столица: '+capitals[n]:'Политическое образование 1914 года';
- document.getElementById('flag').textContent=faction(n)==='central'?'⚔️':faction(n)==='entente'?'🛡️':'🏛️';
- document.getElementById('status').textContent=faction(n)==='central'?'Центральные державы':faction(n)==='entente'?'Антанта':'Нейтралитет / прочие';
- document.getElementById('precision').textContent='Атлас 1914';
- document.getElementById('description').textContent=descriptions[n]||('Историческая граница по атласам 1914 года. Название в источнике: '+n+'.');
-}
-function addFeature(f){
- const layer=L.geoJSON(f,{style,onEachFeature:(feature,l)=>{l.on('click',()=>selectFeature(feature,l));l.bindTooltip(displayName(feature),{sticky:true});}}).addTo(baseLayer);
- layerByName[f.properties.NAME]=layer;
-}
-function withinEurope(f){
- const b=L.geoJSON(f).getBounds();
- return b.isValid()&&b.intersects(L.latLngBounds(bounds));
-}
-async function load1914(){
- const root='https://services.arcgis.com/8df8p0NlLFEShl0r/arcgis/rest/services/Historic_National_Boundaries_NEW/FeatureServer/6/query';
- let offset=0, all=[];
- while(true){
-  const q=new URLSearchParams({where:'1=1',outFields:'*',returnGeometry:'true',outSR:'4326',f:'geojson',resultOffset:String(offset),resultRecordCount:'1000',orderByFields:'OBJECTID'});
-  const response=await fetch(root+'?'+q.toString());
-  if(!response.ok)throw Error('ArcGIS HTTP '+response.status);
-  const data=await response.json();
-  if(data.error)throw Error(data.error.message||'Ошибка ArcGIS');
-  const batch=data.features||[];
-  all=all.concat(batch);
-  if(!data.exceededTransferLimit||batch.length===0)break;
-  offset+=batch.length;
-  if(offset>10000)break;
- }
- return all.filter(withinEurope);
-}
-function saveRegions(){
- try{localStorage.setItem('europe1914_custom_regions',JSON.stringify(customRegions.toGeoJSON()))}catch(e){console.warn('Не удалось сохранить области',e)}
-}
-function addCustomRegion(feature){
- const layer=L.geoJSON(feature,{style:{color:'#f0d28a',weight:2,fillColor:'#d6a94f',fillOpacity:.25}});
- layer.eachLayer(l=>{
-  l.bindPopup('<b>'+String(feature.properties.name||'Историческая область')+'</b><br><small>Пользовательская область</small>');
-  l.on('pm:edit',saveRegions);
-  l.on('pm:remove',saveRegions);
- });
- customRegions.addLayer(layer);
-}
-function restoreRegions(){
- try{
-  const saved=JSON.parse(localStorage.getItem('europe1914_custom_regions')||'{"type":"FeatureCollection","features":[]}');
-  (saved.features||[]).forEach(addCustomRegion);
- }catch(e){console.warn('Сохранённые области повреждены',e)}
-}
+const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([46,16],4);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:10}).addTo(map);
+let colors={};let regions=[],countries=[],regionLayer=L.featureGroup().addTo(map),cityLayer=L.layerGroup();let regionByCid={},regionLayers=[],selectedLayer=null,customLayer=L.featureGroup().addTo(map),showNames=true;
+const ru={DEU:'Германская империя',RUS:'Российская империя',TUR:'Османская империя',AUT:'Австрийская часть Австро-Венгрии',HUN:'Венгерская часть Австро-Венгрии',GBR:'Великобритания и Ирландия',FRA:'Французская республика',ITA:'Итальянское королевство',ESP:'Королевство Испания',PRT:'Португалия',NLD:'Нидерланды',BEL:'Бельгия',DNK:'Дания',NOR:'Норвегия',SWE:'Швеция',FIN:'Великое княжество Финляндское',GRC:'Греция',SRB:'Сербия',MNE:'Черногория',BGR:'Болгария',ROU:'Румыния',ALB:'Албания',BIH:'Босния и Герцеговина',POL:'Царство Польское',CHE:'Швейцария',LUX:'Люксембург',AND:'Андорра',MCO:'Монако',LIE:'Лихтенштейн',ICE:'Исландия',FAR:'Фарерские острова',GIB:'Гибралтар',MLT:'Мальта',CYP:'Кипр',EGY:'Египет',TUN:'Тунис',LBY:'Триполитания',CYR:'Киренаика',MAR:'Французский протекторат в Марокко',MOR:'Испанский протекторат в Марокко',IFN:'Сиди-Ифни',TDS:'Южные территории Алжира',XNM:'Нейтральный Морене',UKN:'Неопределённая территория',JMY:'Ян-Майен'};
+function countryName(cid,source){if(cid==='AUT'||cid==='HUN'||cid==='BIH')return 'Австро-Венгрия';return ru[cid]||source||cid}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function featureColor(f){const cid=f.properties.cid;if(cid==='AUT'||cid==='HUN'||cid==='BIH')return '#d2ad63';return colors[cid]||'#9b9b91'}
+function styleRegion(f){return{color:'#4b5355',weight:.65,opacity:.92,fillColor:featureColor(f),fillOpacity:.78}}
+function selectRegion(f,l){if(selectedLayer)selectedLayer.setStyle(styleRegion(selectedLayer.feature));selectedLayer=l;l.setStyle({color:'#fff0c4',weight:2.5,fillOpacity:.96});const p=f.properties,cid=p.cid;document.getElementById('name').textContent=p.name||'Регион';document.getElementById('owner').textContent=countryName(cid,sourceCountry[cid])+' • '+cid;document.getElementById('flag').textContent=cid==='DEU'?'⚑':cid==='RUS'?'⚑':cid==='TUR'?'☾':'🏛️';}
+let sourceCountry={};
+function addRegion(f){const layer=L.geoJSON(f,{style:styleRegion,onEachFeature:(feature,l)=>{l.feature=feature;l.on('click',()=>selectRegion(feature,l));l.bindTooltip(()=>showNames?escapeHtml(feature.properties.name||'Регион'):'',{sticky:true,opacity:.9});}});layer.addTo(regionLayer);layer.eachLayer(l=>{l.feature=f;regionLayers.push(l);if(!regionByCid[f.properties.cid])regionByCid[f.properties.cid]=[];regionByCid[f.properties.cid].push(l)});}
+function addCity(f){const p=f.properties||{},c=f.geometry.coordinates;const m=L.circleMarker([c[1],c[0]],{radius:2.5,color:'#27333a',weight:1,fillColor:'#f6e5b7',fillOpacity:.95});m.bindTooltip(escapeHtml(p.label||'Город'));cityLayer.addLayer(m)}
+function buildList(){const list=document.getElementById('country-list');list.innerHTML='';const entries=Object.keys(regionByCid).map(cid=>({cid,count:regionByCid[cid].length,name:countryName(cid,sourceCountry[cid])})).sort((a,b)=>a.name.localeCompare(b.name,'ru'));entries.forEach(x=>{const el=document.createElement('div');el.className='country';el.dataset.search=(x.name+' '+x.cid).toLowerCase();el.innerHTML='<span>'+escapeHtml(x.name)+'</span><small>'+x.count+' регионов</small>';el.onclick=()=>{const ls=regionByCid[x.cid]||[];if(!ls.length)return;let b=L.latLngBounds([]);ls.forEach(l=>b.extend(l.getBounds()));map.fitBounds(b,{padding:[18,18],maxZoom:6});const first=ls[0];selectRegion(first.feature,first);document.querySelectorAll('.country').forEach(n=>n.classList.remove('active'));el.classList.add('active')};list.appendChild(el)});document.getElementById('country-count').textContent=entries.length;document.getElementById('region-count').textContent=regions.length;}
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('europe1914-lot4',1);req.onupgradeneeded=()=>req.result.createObjectStore('maps');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function dbGet(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('maps','readonly'),r=tx.objectStore('maps').get('europe');r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})}
+async function dbPut(value){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('maps','readwrite');tx.objectStore('maps').put(value,'europe');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+const medThreshold={FRA:34,MAR:28,MOR:27,IFN:28,TUN:30,LBY:25,CYR:27,TDS:33.5,EGY:22,TUR:30};
+function isInTheatre(p){const x=Number(p.cx),y=Number(p.cy),cid=p.cid;if(x>=-25&&x<=56&&y>=34&&y<=73&&cid!=='IRN')return true;return Object.prototype.hasOwnProperty.call(medThreshold,cid)&&x>=-18&&x<=40&&y>=medThreshold[cid]&&y<34}
+function theatreCity(f){const c=f.geometry?.coordinates||[];return c.length>=2&&c[0]>=-25&&c[0]<=56&&((c[1]>=30&&c[1]<=73)||(c[0]>=-18&&c[0]<=40&&c[1]>=22&&c[1]<30))}
+async function displayMapData(data){regionLayer.clearLayers();cityLayer.clearLayers();regionByCid={};regionLayers=[];selectedLayer=null;regions=data.regions||[];countries=data.countries||[];sourceCountry={};colors={};countries.forEach(p=>{sourceCountry[p.cid]=p.name||p.cid;colors[p.cid]=p.color||'#9b9b91'});regions.forEach(addRegion);(data.cities||[]).forEach(addCity);buildList();document.getElementById('loading').style.display='none';map.fitBounds([[20,-19],[72,49]],{padding:[8,8]});const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first)}
+async function importMapFile(file){document.getElementById('loading').textContent='Читаю архив LOT4…';const zip=await JSZip.loadAsync(file);const read=async n=>{const f=zip.file(n);if(!f)throw Error('В архиве отсутствует '+n);return JSON.parse(await f.async('string'))};const [r,c,city]=await Promise.all([read('region_simple.json'),read('country_simple.json'),read('city.json')]);const countries=(c.features||[]).map(f=>f.properties||{});const meta=Object.fromEntries(countries.map(p=>[p.cid,p]));const regions=(r.features||[]).filter(f=>isInTheatre(f.properties||{})).map(f=>{const p=f.properties||{},m=meta[p.cid]||{};return {...f,properties:{...p,countryName:m.name||p.cid,countryColor:m.color||'#9b9b91'}}});const data={regions,countries,cities:(city.features||[]).filter(theatreCity)};await dbPut(data);document.getElementById('loading').textContent='Карта загружена';await displayMapData(data)}
+document.getElementById('map-file').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{await importMapFile(f)}catch(err){document.getElementById('loading').textContent='Ошибка чтения .map';console.error(err);alert('Не удалось прочитать LOT4 .map: '+err.message)}});
+(async()=>{try{const saved=await dbGet();if(saved){await displayMapData(saved);return}document.getElementById('loading').innerHTML='Выберите файл <b>Lungs of Tungsten IV: The Great War.map</b> через панель справа.'}catch(err){document.getElementById('loading').textContent='Выберите файл LOT4 .map';console.error(err)}})();
+document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.country').forEach(el=>el.style.display=el.dataset.search.includes(q)?'flex':'none')});
+document.getElementById('cities-toggle').addEventListener('change',e=>{if(e.target.checked)cityLayer.addTo(map);else map.removeLayer(cityLayer)});
+document.getElementById('names-toggle').addEventListener('change',e=>{showNames=e.target.checked;regionLayers.forEach(l=>{const t=l.getTooltip();if(t)t.setContent(showNames?escapeHtml(l.feature.properties.name||'Регион'):'')})});
 map.pm.addControls({position:'topleft',drawMarker:false,drawCircle:false,drawCircleMarker:false,drawPolyline:false,drawRectangle:false,drawText:false,editMode:true,dragMode:false,cutPolygon:true,removalMode:true,rotateMode:false});
-map.on('pm:create',e=>{
- const name=prompt('Название исторической области:','Новая историческая область');
- if(name===null){e.layer.remove();return}
- const feature=e.layer.toGeoJSON();
- feature.properties={...(feature.properties||{}),name:name.trim()||'Без названия',kind:'custom-historical-region'};
- e.layer.remove();
- addCustomRegion(feature);
- saveRegions();
-});
-map.on('pm:remove',saveRegions);
-const exportControl=L.control({position:'topright'});
-exportControl.onAdd=function(){
- const div=L.DomUtil.create('div','leaflet-bar');
- div.style.cssText='background:#17232d;padding:5px 8px;color:#e8e4d8;font:12px Arial;cursor:pointer;border:1px solid #334653';
- div.innerHTML='Экспорт областей';
- L.DomEvent.disableClickPropagation(div);
- div.onclick=()=>{
-  const data=JSON.stringify(customRegions.toGeoJSON(),null,2);
-  const blob=new Blob([data],{type:'application/geo+json'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='europe-1914-historical-regions.geojson';a.click();URL.revokeObjectURL(url);
- };
- return div;
-};
-exportControl.addTo(map);
-restoreRegions();
-load1914().then(data=>{
- features=data;
- features.forEach(addFeature);
- document.getElementById('loading').style.display='none';
- map.fitBounds(bounds,{padding:[10,10]});
- const list=document.getElementById('country-list');
- const names=[...new Set(features.map(f=>f.properties.NAME).filter(Boolean))].sort((a,b)=>(ru[a]||a).localeCompare(ru[b]||b,'ru'));
- names.forEach(n=>{
-  const el=document.createElement('div');el.className='country';
-  el.innerHTML='<span>'+((ru[n]||n).replace(/</g,'&lt;'))+'</span><span>'+ (faction(n)==='central'?'Центр':faction(n)==='entente'?'Антанта':'Проч.')+'</span>';
-  el.onclick=()=>{
-   const l=layerByName[n];if(l){map.fitBounds(l.getBounds(),{maxZoom:6});selectFeature(l.feature,l);document.querySelectorAll('.country').forEach(x=>x.classList.remove('active'));el.classList.add('active')}
-  };
-  list.appendChild(el);
- });
- const first=layerByName['German Empire']||baseLayer.getLayers()[0];
- if(first){const layer=first.feature?first:first.getLayers?.()[0];if(layer?.feature)selectFeature(layer.feature,layer)}
-}).catch(err=>{
- document.getElementById('loading').textContent='Ошибка загрузки GIS-карты. Проверьте подключение и повторите.';
- console.error(err);
-});
+function saveCustom(){try{localStorage.setItem('europe1914_custom_regions',JSON.stringify(customLayer.toGeoJSON()))}catch(e){console.warn('Не удалось сохранить пользовательские регионы',e)}}
+function addCustom(f){const layer=L.geoJSON(f,{style:{color:'#f0d28a',weight:2,fillColor:'#d6a94f',fillOpacity:.24}});layer.eachLayer(l=>{l.bindPopup('<b>'+escapeHtml(f.properties?.name||'Историческая область')+'</b><br><small>Пользовательская область</small>');l.on('pm:edit',saveCustom);l.on('pm:remove',saveCustom)});customLayer.addLayer(layer)}
+try{const saved=JSON.parse(localStorage.getItem('europe1914_custom_regions')||'{"type":"FeatureCollection","features":[]}');(saved.features||[]).forEach(addCustom)}catch(e){console.warn(e)}
+map.on('pm:create',e=>{const name=prompt('Название исторической области:','Новая область');if(name===null){e.layer.remove();return}const f=e.layer.toGeoJSON();f.properties={name:name.trim()||'Без названия',kind:'custom-historical-region'};e.layer.remove();addCustom(f);saveCustom()});map.on('pm:remove',saveCustom);
+const exportControl=L.control({position:'topright'});exportControl.onAdd=()=>{const d=L.DomUtil.create('div');d.style.cssText='background:#17232d;color:#eee;border:1px solid #334653;padding:7px 9px;font:12px Arial;cursor:pointer';d.textContent='Экспорт GeoJSON';L.DomEvent.disableClickPropagation(d);d.onclick=()=>{const blob=new Blob([JSON.stringify(customLayer.toGeoJSON(),null,2)],{type:'application/geo+json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='europe-1914-custom-regions.geojson';a.click();URL.revokeObjectURL(url)};return d};exportControl.addTo(map);
 </script>
 </body></html>
