@@ -19,7 +19,18 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
 <main><div style="position:relative;min-width:0"><div id="map"></div><div id="loading">Загрузка региональной карты LOT4…</div></div>
 <aside>
  <div class="section"><div class="eyebrow">Выбранная территория</div><span class="flag" id="flag">🌍</span><h1 id="name">Европа, 1914</h1><div class="muted" id="owner">Выберите регион на карте</div><div class="stats"><div class="stat"><b id="region-count">—</b><small>Регионов</small></div><div class="stat"><b id="country-count">—</b><small>Образований</small></div></div></div>
- <div class="section" id="policy-section"><h2>Указы Российской империи</h2><div class="muted" style="font:11px Arial;margin-bottom:8px">Прототип политических решений. Каждая уступка автономии усиливает недовольство консервативной элиты.</div><div class="stability-head"><span>Стабильность режима</span><b id="stability-value">0</b></div><div class="stability-track"><div class="stability-center"></div><div id="stability-marker"></div></div><div class="stability-ends"><span>← Переворот элиты</span><span>Восстание народа →</span></div><div class="policy-buttons"><button class="policy-button" data-policy="bashkortostan">Предоставить автономию Башкортостану <small>−6 к стабильности</small></button><button class="policy-button" data-policy="tatarstan">Предоставить автономию Татарстану <small>−6 к стабильности</small></button></div><div id="policy-status" class="muted" style="font:11px Arial;margin-top:7px">Указы ещё не приняты.</div></div><div class="section"><h2>Европа и Средиземноморье</h2><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
+ <div class="section" id="policy-section"><h2>Указы Российской империи</h2><div class="muted" style="font:11px Arial;margin-bottom:8px">Политические решения меняют владельца или статус регионов. Уступки сдвигают режим влево, к недовольству консервативной элиты.</div><div class="stability-head"><span>Стабильность режима</span><b id="stability-value">0</b></div><div class="stability-track"><div class="stability-center"></div><div id="stability-marker"></div></div><div class="stability-ends"><span>← Переворот элиты</span><span>Восстание народа →</span></div><div class="policy-buttons">
+<button class="policy-button" data-policy="finland">Освободить Великое княжество Финляндское <small>−15 к стабильности</small></button>
+<button class="policy-button" data-policy="bessarabia_romania_no_trans">Передать Бессарабию Румынии без Приднестровья <small>−12 к стабильности</small></button>
+<button class="policy-button" data-policy="bessarabia_romania_all">Передать всю Бессарабию Румынии <small>−17 к стабильности</small></button>
+<button class="policy-button" data-policy="bessarabia_free_no_trans">Освободить Бессарабию без Приднестровья <small>−10 к стабильности</small></button>
+<button class="policy-button" data-policy="bessarabia_free_all">Освободить всю Бессарабию <small>−15 к стабильности</small></button>
+<button class="policy-button" data-policy="poland">Освободить Королевство Польское <small>−20 к стабильности</small></button>
+<button class="policy-button" data-policy="karelia">Предоставить автономию Карелии <small>−6 к стабильности</small></button>
+<button class="policy-button" data-policy="caucasus">Предоставить автономию Кавказу <small>−12 к стабильности</small></button>
+<button class="policy-button" data-policy="bashkortostan">Предоставить автономию Башкортостану <small>−6 к стабильности</small></button>
+<button class="policy-button" data-policy="tatarstan">Предоставить автономию Татарстану <small>−6 к стабильности</small></button>
+</div><div id="policy-status" class="muted" style="font:11px Arial;margin-top:7px">Указы ещё не приняты.</div></div><div class="section"><h2>Европа и Средиземноморье</h2><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
  <div id="country-list"></div>
  <div class="footer">Геометрия: Lungs of Tungsten IV: The Great War. Включены европейские регионы и средиземноморское побережье Северной Африки, Анатолия и Левант. Политические решения и стабильность режима находятся в разработке.</div>
 </aside></main>
@@ -46,18 +57,60 @@ async function dbPut(value){const db=await openDB();return new Promise((resolve,
 const medThreshold={FRA:34,MAR:28,MOR:27,IFN:28,TUN:30,LBY:25,CYR:27,TDS:33.5,EGY:22,TUR:30};
 function isInTheatre(p){const x=Number(p.cx),y=Number(p.cy),cid=p.cid;if(x>=-25&&x<=56&&y>=34&&y<=73&&cid!=='IRN')return true;return Object.prototype.hasOwnProperty.call(medThreshold,cid)&&x>=-18&&x<=40&&y>=medThreshold[cid]&&y<34}
 function theatreCity(f){const c=f.geometry?.coordinates||[];return c.length>=2&&c[0]>=-25&&c[0]<=56&&((c[1]>=30&&c[1]<=73)||(c[0]>=-18&&c[0]<=40&&c[1]>=22&&c[1]<30))}
-async function displayMapData(data){regionLayer.clearLayers();cityLayer.clearLayers();regionByCid={};regionLayers=[];selectedLayer=null;regions=data.regions||[];countries=data.countries||[];sourceCountry={};colors={};countries.forEach(p=>{sourceCountry[p.cid]=p.name||p.cid;colors[p.cid]=p.color||'#9b9b91'});regions.forEach(addRegion);(data.cities||[]).forEach(addCity);buildList();document.getElementById('loading').style.display='none';map.fitBounds([[20,-19],[72,49]],{padding:[8,8]});const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first)}
+async function displayMapData(data){regionLayer.clearLayers();cityLayer.clearLayers();regionByCid={};regionLayers=[];selectedLayer=null;regions=data.regions||[];countries=data.countries||[];sourceCountry={};colors={};countries.forEach(p=>{sourceCountry[p.cid]=p.name||p.cid;colors[p.cid]=p.color||'#9b9b91'});regions.forEach(addRegion);(data.cities||[]).forEach(addCity);buildList();document.getElementById('loading').style.display='none';map.fitBounds([[20,-19],[72,49]],{padding:[8,8]});const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first);renderPolicyState?.()}
 async function importMapFile(file){document.getElementById('loading').textContent='Читаю архив LOT4…';const zip=await JSZip.loadAsync(file);const read=async n=>{const f=zip.file(n);if(!f)throw Error('В архиве отсутствует '+n);return JSON.parse(await f.async('string'))};const [r,c,city]=await Promise.all([read('region_simple.json'),read('country_simple.json'),read('city.json')]);const countries=(c.features||[]).map(f=>f.properties||{});const meta=Object.fromEntries(countries.map(p=>[p.cid,p]));const regions=(r.features||[]).filter(f=>isInTheatre(f.properties||{})).map(f=>{const p=f.properties||{},m=meta[p.cid]||{};return {...f,properties:{...p,countryName:m.name||p.cid,countryColor:m.color||'#9b9b91'}}});const data={regions,countries,cities:(city.features||[]).filter(theatreCity)};await dbPut(data);document.getElementById('loading').textContent='Карта загружена';await displayMapData(data)}
 
 (async()=>{try{const saved=await dbGet();if(saved){await displayMapData(saved);return}document.getElementById('loading').innerHTML='Карта ещё не сохранена в этом браузере. Автоматическая загрузка архива будет добавлена отдельно.'}catch(err){document.getElementById('loading').textContent='Выберите файл LOT4 .map';console.error(err)}})();
 document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.country').forEach(el=>el.style.display=el.dataset.search.includes(q)?'flex':'none')});
 document.getElementById('cities-toggle').addEventListener('change',e=>{if(e.target.checked)cityLayer.addTo(map);else map.removeLayer(cityLayer)});
 document.getElementById('names-toggle').addEventListener('change',e=>{showNames=e.target.checked;regionLayers.forEach(l=>{const t=l.getTooltip();if(t)t.setContent(showNames?escapeHtml(l.feature.properties.name||'Регион'):'')})});
-let regimeStability=0;
-const adoptedPolicies=new Set();
-const policyNames={bashkortostan:'Автономия Башкортостана',tatarstan:'Автономия Татарстана'};
-function renderPolicyState(){document.getElementById('stability-value').textContent=(regimeStability>0?'+':'')+regimeStability;document.getElementById('stability-marker').style.left=((regimeStability+100)/2)+'%';document.querySelectorAll('[data-policy]').forEach(btn=>{const done=adoptedPolicies.has(btn.dataset.policy);btn.disabled=done||regimeStability<=-100;btn.innerHTML=policyNames[btn.dataset.policy]+'<small>'+(done?'Указ принят':'−6 к стабильности')+'</small>'});let status=adoptedPolicies.size?('Приняты: '+[...adoptedPolicies].map(k=>policyNames[k]).join(', ')+'. '):'Указы ещё не приняты. ';if(regimeStability<=-100)status+='Консервативная элита свергла императора.';document.getElementById('policy-status').textContent=status}
-document.querySelectorAll('[data-policy]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.policy;if(adoptedPolicies.has(key)||regimeStability<=-100)return;adoptedPolicies.add(key);regimeStability=Math.max(-100,regimeStability-6);renderPolicyState()}));
+const policyDefs={
+ finland:{name:'Освобождение Финляндии',cost:15,kind:'independence',match:p=>p.cid==='RUS'&&p.cx>=19&&p.cx<=32.5&&p.cy>=59&&p.cy<=70.5},
+ bessarabia_romania_no_trans:{name:'Передача Бессарабии Румынии без Приднестровья',cost:12,kind:'transfer',to:'ROU',match:p=>p.cid==='RUS'&&isBessarabia(p)&&!isTransnistria(p)},
+ bessarabia_romania_all:{name:'Передача всей Бессарабии Румынии',cost:17,kind:'transfer',to:'ROU',match:p=>p.cid==='RUS'&&isBessarabia(p)},
+ bessarabia_free_no_trans:{name:'Освобождение Бессарабии без Приднестровья',cost:10,kind:'independence',match:p=>p.cid==='RUS'&&isBessarabia(p)&&!isTransnistria(p)},
+ bessarabia_free_all:{name:'Освобождение всей Бессарабии',cost:15,kind:'independence',match:p=>p.cid==='RUS'&&isBessarabia(p)},
+ poland:{name:'Освобождение Королевства Польского',cost:20,kind:'independence',match:p=>p.cid==='RUS'&&p.cx>=14&&p.cx<=24.5&&p.cy>=49&&p.cy<=56.5},
+ karelia:{name:'Автономия Карелии',cost:6,kind:'autonomy',match:p=>p.cid==='RUS'&&((/Olonets|Kola|Onega|Petrozavodsk/i.test(p.name||''))||(p.cx>=30&&p.cx<=38&&p.cy>=61&&p.cy<=68))},
+ caucasus:{name:'Автономия Кавказа',cost:12,kind:'autonomy',match:p=>p.cid==='RUS'&&p.cx>=37&&p.cx<=50&&p.cy>=38&&p.cy<=48},
+ bashkortostan:{name:'Автономия Башкортостана',cost:6,kind:'autonomy',match:p=>p.cid==='RUS'&&(/Orenburg|Ufa|Sterlitamak|Bashkort/i.test(p.name||''))},
+ tatarstan:{name:'Автономия Татарстана',cost:6,kind:'autonomy',match:p=>p.cid==='RUS'&&(/Kazan|Chistopol|Tatar/i.test(p.name||''))}
+};
+function isBessarabia(p){return /Bessarabia|Chisnau/i.test(p.name||'')}
+function isTransnistria(p){return /Transdniester/i.test(p.name||'')}
+let regimeStability=Number(localStorage.getItem('e1914_stability')||0);
+let adoptedPolicies=new Set(JSON.parse(localStorage.getItem('e1914_policies')||'[]'));
+let policyEffects=JSON.parse(localStorage.getItem('e1914_policy_effects')||'{}');
+function addPoliticalEntity(cid,name,color){if(!countries.some(c=>c.cid===cid)){countries.push({cid,name,color});sourceCountry[cid]=name;colors[cid]=color}}
+function applyPolicyToMap(key){
+ const def=policyDefs[key];if(!def)return {changed:0};
+ const targets=regions.filter(f=>def.match(f.properties||{}));
+ if(!targets.length)return {changed:0};
+ if(def.kind==='transfer')addPoliticalEntity(def.to,'Королевство Румыния','#6d9c77');
+ if(def.kind==='independence')addPoliticalEntity('NEW_'+key,def.name,'#78a6a0');
+ if(def.kind==='autonomy')addPoliticalEntity('AUTON_'+key,def.name,'#8d9bba');
+ targets.forEach(f=>{const p=f.properties;p.previousCid=p.cid;p.cid=def.kind==='transfer'?def.to:(def.kind==='independence'?'NEW_'+key:'AUTON_'+key);p.politicalStatus=def.kind;});
+ regionLayer.clearLayers();regionByCid={};regionLayers=[];regions.forEach(addRegion);buildList();
+ if(selectedLayer)selectedLayer=null;
+ return {changed:targets.length};
+}
+function renderPolicyState(){
+ document.getElementById('stability-value').textContent=(regimeStability>0?'+':'')+regimeStability;
+ document.getElementById('stability-marker').style.left=((regimeStability+100)/2)+'%';
+ document.querySelectorAll('[data-policy]').forEach(btn=>{const key=btn.dataset.policy,done=adoptedPolicies.has(key),def=policyDefs[key];btn.disabled=done||regimeStability<=-100;btn.innerHTML=def.name+'<small>'+(done?'Указ принят':('−'+def.cost+' к стабильности'))+'</small>'});
+ let status=adoptedPolicies.size?('Приняты: '+[...adoptedPolicies].map(k=>policyDefs[k]?.name||k).join('; ')+'. '):'Указы ещё не приняты. ';
+ const total=Object.values(policyEffects).reduce((n,x)=>n+(x.changed||0),0);if(total)status+='Изменён статус регионов: '+total+'. ';
+ if(regimeStability<=-100)status+='Консервативная элита свергла императора.';
+ document.getElementById('policy-status').textContent=status;
+}
+document.querySelectorAll('[data-policy]').forEach(btn=>btn.addEventListener('click',async()=>{
+ const key=btn.dataset.policy,def=policyDefs[key];if(!def||adoptedPolicies.has(key)||regimeStability<=-100)return;
+ const result=applyPolicyToMap(key);
+ if(!result.changed){document.getElementById('policy-status').textContent='Не удалось найти подходящие регионы на этой карте. Указ не принят.';return;}
+ adoptedPolicies.add(key);policyEffects[key]=result;regimeStability=Math.max(-100,regimeStability-def.cost);
+ localStorage.setItem('e1914_stability',String(regimeStability));localStorage.setItem('e1914_policies',JSON.stringify([...adoptedPolicies]));localStorage.setItem('e1914_policy_effects',JSON.stringify(policyEffects));
+ await dbPut({regions,countries,cities:[]});renderPolicyState();
+}));
 renderPolicyState();
 
 </script>
