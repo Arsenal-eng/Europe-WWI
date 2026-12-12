@@ -61,13 +61,13 @@ const descriptions={
  'Italy':'Королевство Италия формально входит в Тройственный союз, но его отношения с Австро-Венгрией напряжённые.',
  'Serbia':'Балканское королевство усилилось после войн 1912–1913 годов. Его национальные амбиции вызывают тревогу в Вене.'
 };
-let layerByName={}, selected=null, features=[];
+let layerByName={}, selected=null, selectedFeature=null, features=[];
 function displayName(f){return ru[f.properties.NAME]||f.properties.NAME}
 function faction(name){return alliance[name]||'other'}
 function style(f){const a=faction(f.properties.NAME);return{color:'#4c5558',weight:.8,opacity:.9,fillColor:colors[a]||colors.other,fillOpacity:.68}}
 function selectFeature(f,layer){
- if(selected) selected.setStyle(style(selected.feature));
- selected=layer;layer.setStyle({color:'#fff0c4',weight:2.4,fillOpacity:.9});
+ if(selected) selected.setStyle(style(selectedFeature));
+ selected=layer; selectedFeature=f;layer.setStyle({color:'#fff0c4',weight:2.4,fillOpacity:.9});
  const p=f.properties,n=p.NAME;
  document.getElementById('name').textContent=displayName(f);
  document.getElementById('capital').textContent=capitals[n]?'Столица: '+capitals[n]:'Политическое образование 1914 года';
@@ -78,7 +78,7 @@ function selectFeature(f,layer){
 }
 function addFeature(f){
  const layer=L.geoJSON(f,{style,onEachFeature:(feature,l)=>{l.on('click',()=>selectFeature(feature,l));l.bindTooltip(displayName(feature),{sticky:true});}}).addTo(map);
- layerByName[f.properties.NAME]=layer;
+ layerByName[f.properties.NAME]={layer,feature:f};
 }
 fetch('https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1914.geojson')
 .then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()})
@@ -93,10 +93,10 @@ fetch('https://raw.githubusercontent.com/aourednik/historical-basemaps/master/ge
  const seen=new Set();
  features.map(f=>f.properties.NAME).filter(n=>ru[n]&&!seen.has(n)&&seen.add(n)).sort((a,b)=>displayName({properties:{NAME:a}}).localeCompare(displayName({properties:{NAME:b}}),'ru')).forEach(n=>{
   const el=document.createElement('div');el.className='country';el.innerHTML='<span>'+ru[n]+'</span><span>'+(faction(n)==='central'?'Центр':faction(n)==='entente'?'Антанта':'Нейтр.')+'</span>';
-  el.onclick=()=>{const l=layerByName[n];if(l){map.fitBounds(l.getBounds(),{maxZoom:6});selectFeature(l.feature,l);document.querySelectorAll('.country').forEach(x=>x.classList.remove('active'));el.classList.add('active')}};
+  el.onclick=()=>{const entry=layerByName[n];if(entry){const l=entry.layer;map.fitBounds(l.getBounds(),{maxZoom:6});selectFeature(entry.feature,l);document.querySelectorAll('.country').forEach(x=>x.classList.remove('active'));el.classList.add('active')}};
   list.appendChild(el);
  });
- if(layerByName['German Empire'])selectFeature(layerByName['German Empire'].feature,layerByName['German Empire']);
+ if(layerByName['German Empire'])selectFeature(layerByName['German Empire'].feature,layerByName['German Empire'].layer);
 })
 .catch(err=>{document.getElementById('loading').textContent='Не удалось загрузить карту. Проверьте подключение к интернету.';console.error(err)});
 </script>
