@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EUROPE 1914 — Grand Strategy</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.css">
+
 <style>
 :root{--bg:#101820;--panel:#17232d;--panel2:#1d2b36;--line:#334653;--text:#e8e4d8;--muted:#9eabb0;--gold:#c7a86a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Georgia,serif;overflow:hidden}
@@ -24,12 +24,12 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
  <div class="footer">Геометрия: пользовательский файл Lungs of Tungsten IV: The Great War. Включены европейские регионы и средиземноморское побережье Северной Африки, Анатолия и Левант. Регионы можно рисовать и редактировать; свои области сохраняются в этом браузере и экспортируются в GeoJSON.</div>
 </aside></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.18.0/dist/leaflet-geoman.min.js"></script>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([46,16],4);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:10}).addTo(map);
-let colors={};let regions=[],countries=[],regionLayer=L.featureGroup().addTo(map),cityLayer=L.layerGroup();let regionByCid={},regionLayers=[],selectedLayer=null,customLayer=L.featureGroup().addTo(map),showNames=true;
+let colors={};let regions=[],countries=[],regionLayer=L.featureGroup().addTo(map),cityLayer=L.layerGroup();let regionByCid={},regionLayers=[],selectedLayer=null,showNames=true;
 const ru={DEU:'Германская империя',RUS:'Российская империя',TUR:'Османская империя',AUT:'Австрийская часть Австро-Венгрии',HUN:'Венгерская часть Австро-Венгрии',GBR:'Великобритания и Ирландия',FRA:'Французская республика',ITA:'Итальянское королевство',ESP:'Королевство Испания',PRT:'Португалия',NLD:'Нидерланды',BEL:'Бельгия',DNK:'Дания',NOR:'Норвегия',SWE:'Швеция',FIN:'Великое княжество Финляндское',GRC:'Греция',SRB:'Сербия',MNE:'Черногория',BGR:'Болгария',ROU:'Румыния',ALB:'Албания',BIH:'Босния и Герцеговина',POL:'Царство Польское',CHE:'Швейцария',LUX:'Люксембург',AND:'Андорра',MCO:'Монако',LIE:'Лихтенштейн',ICE:'Исландия',FAR:'Фарерские острова',GIB:'Гибралтар',MLT:'Мальта',CYP:'Кипр',EGY:'Египет',TUN:'Тунис',LBY:'Триполитания',CYR:'Киренаика',MAR:'Французский протекторат в Марокко',MOR:'Испанский протекторат в Марокко',IFN:'Сиди-Ифни',TDS:'Южные территории Алжира',XNM:'Нейтральный Морене',UKN:'Неопределённая территория',JMY:'Ян-Майен'};
 function countryName(cid,source){if(cid==='AUT'||cid==='HUN'||cid==='BIH')return 'Австро-Венгрия';return ru[cid]||source||cid}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -53,11 +53,6 @@ document.getElementById('map-file').addEventListener('change',async e=>{const f=
 document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.country').forEach(el=>el.style.display=el.dataset.search.includes(q)?'flex':'none')});
 document.getElementById('cities-toggle').addEventListener('change',e=>{if(e.target.checked)cityLayer.addTo(map);else map.removeLayer(cityLayer)});
 document.getElementById('names-toggle').addEventListener('change',e=>{showNames=e.target.checked;regionLayers.forEach(l=>{const t=l.getTooltip();if(t)t.setContent(showNames?escapeHtml(l.feature.properties.name||'Регион'):'')})});
-map.pm.addControls({position:'topleft',drawMarker:false,drawCircle:false,drawCircleMarker:false,drawPolyline:false,drawRectangle:false,drawText:false,editMode:true,dragMode:false,cutPolygon:true,removalMode:true,rotateMode:false});
-function saveCustom(){try{localStorage.setItem('europe1914_custom_regions',JSON.stringify(customLayer.toGeoJSON()))}catch(e){console.warn('Не удалось сохранить пользовательские регионы',e)}}
-function addCustom(f){const layer=L.geoJSON(f,{style:{color:'#f0d28a',weight:2,fillColor:'#d6a94f',fillOpacity:.24}});layer.eachLayer(l=>{l.bindPopup('<b>'+escapeHtml(f.properties?.name||'Историческая область')+'</b><br><small>Пользовательская область</small>');l.on('pm:edit',saveCustom);l.on('pm:remove',saveCustom)});customLayer.addLayer(layer)}
-try{const saved=JSON.parse(localStorage.getItem('europe1914_custom_regions')||'{"type":"FeatureCollection","features":[]}');(saved.features||[]).forEach(addCustom)}catch(e){console.warn(e)}
-map.on('pm:create',e=>{const name=prompt('Название исторической области:','Новая область');if(name===null){e.layer.remove();return}const f=e.layer.toGeoJSON();f.properties={name:name.trim()||'Без названия',kind:'custom-historical-region'};e.layer.remove();addCustom(f);saveCustom()});map.on('pm:remove',saveCustom);
-const exportControl=L.control({position:'topright'});exportControl.onAdd=()=>{const d=L.DomUtil.create('div');d.style.cssText='background:#17232d;color:#eee;border:1px solid #334653;padding:7px 9px;font:12px Arial;cursor:pointer';d.textContent='Экспорт GeoJSON';L.DomEvent.disableClickPropagation(d);d.onclick=()=>{const blob=new Blob([JSON.stringify(customLayer.toGeoJSON(),null,2)],{type:'application/geo+json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='europe-1914-custom-regions.geojson';a.click();URL.revokeObjectURL(url)};return d};exportControl.addTo(map);
+
 </script>
 </body></html>
