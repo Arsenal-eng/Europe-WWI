@@ -27,7 +27,7 @@ const features=GEO.features.filter(f=>f.geometry&&f.geometry.type==='MultiPolygo
 
 const HISTORICAL_CORRECTIONS=[
  {properties:{NAME:"Russian Empire",SUBJECTO:"Russia",PARTOF:"Russian Empire",BORDERPRECISION:2},geometry:{type:"MultiPolygon",coordinates:[[[[26.65,48.25],[26.85,47.85],[27.15,47.45],[27.45,47.05],[27.85,46.65],[28.10,46.20],[28.20,45.55],[28.55,45.55],[29.15,45.65],[29.75,46.00],[29.85,46.35],[29.55,46.70],[29.15,47.05],[28.80,47.40],[28.45,47.75],[28.05,48.10],[27.50,48.42],[26.65,48.25]]]]}},
- {properties:{NAME:"Ottoman Empire",SUBJECTO:"Ottoman Empire",PARTOF:"Ottoman Empire",BORDERPRECISION:2},geometry:{type:"MultiPolygon",coordinates:[[[[26.05,40.70],[26.18,40.88],[26.30,41.08],[26.40,41.30],[26.52,41.50],[26.58,41.67],[26.95,41.70],[27.35,41.76],[27.80,41.87],[28.10,41.95],[28.35,41.85],[28.65,41.62],[28.90,41.38],[29.05,41.18],[29.10,40.95],[28.90,40.78],[28.45,40.62],[27.95,40.50],[27.40,40.42],[26.85,40.45],[26.35,40.56],[26.05,40.70]]]]}}
+ {properties:{NAME:"Ottoman Empire",SUBJECTO:"Ottoman Empire",PARTOF:"Ottoman Empire",BORDERPRECISION:2},geometry:{type:"MultiPolygon",coordinates:[[[[26.05,40.70],[26.18,40.88],[26.30,41.08],[26.40,41.30],[26.48,41.50],[26.45,41.72],[26.95,41.70],[27.35,41.76],[27.80,41.87],[28.10,41.95],[28.35,41.85],[28.65,41.62],[28.90,41.38],[29.05,41.18],[29.10,40.95],[28.90,40.78],[28.45,40.62],[27.95,40.50],[27.40,40.42],[26.85,40.45],[26.35,40.56],[26.05,40.70]]]]}}
 ];
 features.push(...HISTORICAL_CORRECTIONS.filter(f=>intersects(f)));
 
