@@ -8,7 +8,7 @@
 <main><div id="mapwrap"><svg id="map" viewBox="0 0 1000 720" aria-label="Историческая карта Европы 1914"><g id="world"></g></svg><div class="tools"><button id="zin">+</button><button id="zout">−</button><button id="reset">↺</button></div><div id="loading">Загружаем независимый набор исторических границ…</div></div>
 <aside><div class="section"><div class="eyebrow">Историческая территория</div><h1 id="name">Европа, 1914</h1><div class="muted" id="subtitle">Выберите государство на новой карте</div><div class="stat" id="count">Ожидание геоданных…</div><div id="props"></div></div><div class="section"><h2>О карте</h2><div class="muted" id="description">Новая геометрия загружается из независимого исследовательского набора данных. Старая карта и её корректирующие полигоны здесь не используются.</div></div><div id="country-list"></div><div class="footer">Источник геометрии: Jack Kavanagh, University College Dublin, “Map of Europe, c. 1914” (2026), CC BY 4.0. <a href="https://doi.org/10.5281/zenodo.21341486" target="_blank" rel="noopener">DOI и описание набора</a>. Геоданные загружаются напрямую с Zenodo.</div></aside></main>
 <script>
-const DATA_URL='https://zenodo.org/records/21341486/files/europe_1914_low_res.geojson?download=1';
+const DATA_URL='https://zenodo.org/api/records/21341486/files/europe_1914_low_res.geojson/content';
 const B={minLon:-15,maxLon:50,minLat:30,maxLat:73},W=1000,H=720,NS='http://www.w3.org/2000/svg';
 const svg=document.getElementById('map'),world=document.getElementById('world');
 let view={x:0,y:0,w:W,h:H},drag=null,items=[],selected=null;
