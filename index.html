@@ -16,7 +16,7 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
 </head>
 <body>
 <header><div><div class="brand">EUROPE 1914</div><div class="sub">WWI OBSERVER SIMULATION • ALTERNATE HISTORY</div></div><div class="topright"><span>СЦЕНАРИЙ: ПЕРЕД ВОЙНОЙ</span><span class="date" id="game-date">1 ЯНВАРЯ 1914</span><button id="clock-toggle" class="clock-button" type="button">Пауза</button><button id="clock-speed" class="clock-button" type="button" aria-pressed="false">Ускорить ×10</button><button id="clock-reset" class="clock-button" type="button" title="Вернуть время к 1 января 1914">Сброс</button><button id="clock-total-reset" class="clock-button" type="button" title="Удалить все сохранённые данные симуляции и импортированную карту">Тотальный сброс</button></div></header>
-<main><div style="position:relative;min-width:0"><div id="map"></div><div id="loading">Загрузка региональной карты LOT4…</div></div>
+<main><div style="position:relative;min-width:0"><div id="map"></div><div id="loading">Загрузка региональной карты LOT4…</div><input id="map-file-input" type="file" accept=".map,.zip,application/zip" hidden></div>
 <aside>
  <div class="section"><div class="eyebrow">Выбранная территория</div><span class="flag" id="flag">🌍</span><h1 id="name">Европа, 1914</h1><div class="muted" id="owner">Выберите регион на карте</div><div class="stats"><div class="stat"><b id="region-count">—</b><small>Регионов</small></div><div class="stat"><b id="country-count">—</b><small>Образований</small></div></div></div>
  <div class="section" id="scenario-section"><div class="eyebrow">Генератор альтернативной истории</div><h2 style="margin-top:5px">Сценарий Великой войны</h2><div class="muted" style="font:11px Arial;margin-bottom:9px">Наблюдайте, как государства самостоятельно меняют ход истории. Генератор задаёт альтернативные стартовые условия для симуляции.</div><label style="display:block;font:11px Arial;color:var(--muted);margin-bottom:5px" for="event-count">Количество крупных развилок</label><select id="event-count" class="search" style="margin-bottom:8px"><option value="3">3 события · короткий сценарий</option><option value="5" selected>5 событий · стандартный</option><option value="7">7 событий · насыщенный</option><option value="9">9 событий · хаос в Европе</option></select><button id="generate-scenario" class="policy-button" style="width:100%;text-align:center;background:#394a43;border-color:#8b9b75;font-weight:bold">Сгенерировать сценарий</button><div id="scenario-output" style="margin-top:10px"><div class="muted" style="font:11px Arial">Нажми кнопку, чтобы определить, каким образом Европа свернёт с исторического пути.</div></div></div><div class="section" id="war-test-section"><div class="eyebrow">Инструмент тестирования</div><h2 style="margin-top:5px">Принудительное объявление войны</h2><div class="muted" style="font:11px Arial;margin-bottom:8px">Выберите любые две стороны. Восстание части Австро-Венгрии или Российской империи против другой части считается войной за независимость. В международной войне все неотделившиеся части каждой державы автоматически вступают на стороне своего государства.</div><label for="war-attacker" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-инициатор</label><select id="war-attacker" class="search"></select><label for="war-defender" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-цель</label><select id="war-defender" class="search"></select><button id="force-war" class="policy-button" style="width:100%;text-align:center;background:#593b35;border-color:#a66b5b;font-weight:bold">Объявить войну (тест)</button><div id="war-test-log" style="margin-top:9px;font:11px/1.45 Arial;color:var(--muted)">Тестовых объявлений пока нет.</div></div>
@@ -75,7 +75,31 @@ function theatreCity(f){const c=f.geometry?.coordinates||[];if(c.length<2)return
 async function displayMapData(data){regionLayer.clearLayers();cityLayer.clearLayers();regionByCid={};regionLayers=[];selectedLayer=null;regions=data.regions||[];countries=data.countries||[];mapCities=data.cities||[];sourceCountry={};colors={};countries.forEach(p=>{sourceCountry[p.cid]=p.name||p.cid;colors[p.cid]=p.color||'#9b9b91'});regions.forEach(addRegion);mapCities.forEach(addCity);buildList();populateWarSelectors();document.getElementById('loading').style.display='none';map.fitBounds([[-12,-25],[82,180]],{padding:[8,8]});const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first);}
 async function importMapFile(file){document.getElementById('loading').textContent='Читаю архив LOT4…';const zip=await JSZip.loadAsync(file);const read=async n=>{const f=zip.file(n);if(!f)throw Error('В архиве отсутствует '+n);return JSON.parse(await f.async('string'))};const [r,c,city]=await Promise.all([read('region_simple.json'),read('country_simple.json'),read('city.json')]);const countries=(c.features||[]).map(f=>f.properties||{});const meta=Object.fromEntries(countries.map(p=>[p.cid,p]));const regions=(r.features||[]).filter(f=>isInTheatre(f.properties||{})).map(f=>{const p=f.properties||{},m=meta[p.cid]||{};return {...f,properties:{...p,countryName:m.name||p.cid,countryColor:m.color||'#9b9b91'}}});const data={regions,countries,cities:(city.features||[]).filter(theatreCity)};await dbPut(data);document.getElementById('loading').textContent='Карта загружена';await displayMapData(data)}
 
-(async()=>{try{const saved=await dbGet();if(saved){await displayMapData(saved);return}document.getElementById('loading').innerHTML='Карта ещё не сохранена в этом браузере. Автоматическая загрузка архива будет добавлена отдельно.'}catch(err){document.getElementById('loading').textContent='Выберите файл LOT4 .map';console.error(err)}})();
+const STANDARD_MAP_URL='./Lungs%20of%20Tungsten%20IV%3A%20The%20Great%20War.map';
+function showMapImportPrompt(message){
+ const box=document.getElementById('loading');
+ box.innerHTML='<div style="max-width:290px"><b style="display:block;margin-bottom:6px">Региональная карта не найдена</b><div style="color:#d0d5d3;margin-bottom:9px">'+escapeHtml(message)+'</div><button id="choose-map-file" type="button" style="background:#c7a86a;color:#17232d;border:0;padding:8px 11px;font-weight:bold;cursor:pointer">Загрузить стандартную карту .map</button><div style="font-size:10px;color:#aab5b8;margin-top:7px">После импорта карта сохранится в этом браузере и больше не потребует повторной загрузки.</div></div>';
+ document.getElementById('choose-map-file').addEventListener('click',()=>document.getElementById('map-file-input').click());
+}
+document.getElementById('map-file-input').addEventListener('change',async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{await importMapFile(file)}catch(err){console.error(err);showMapImportPrompt('Не удалось прочитать архив: '+err.message)}
+});
+(async()=>{
+ try{
+  const saved=await dbGet();
+  if(saved){await displayMapData(saved);return}
+  document.getElementById('loading').textContent='Проверяю стандартный архив карты…';
+  try{
+   const response=await fetch(STANDARD_MAP_URL,{cache:'no-store'});
+   if(!response.ok)throw new Error('Стандартный архив пока не размещён рядом с index.html (HTTP '+response.status+').');
+   const blob=await response.blob();
+   await importMapFile(new File([blob],'Lungs of Tungsten IV: The Great War.map',{type:'application/zip'}));
+  }catch(downloadError){
+   showMapImportPrompt('В IndexedDB этого браузера карты нет. Автозагрузка не сработала: '+downloadError.message+' Выбери исходный архив Lungs of Tungsten IV: The Great War.map.');
+  }
+ }catch(err){console.error(err);showMapImportPrompt('Не удалось открыть локальное хранилище карты: '+err.message)}
+})();
 document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.country').forEach(el=>el.style.display=el.dataset.search.includes(q)?'flex':'none')});
 document.getElementById('cities-toggle').addEventListener('change',e=>{if(e.target.checked)cityLayer.addTo(map);else map.removeLayer(cityLayer)});
 
