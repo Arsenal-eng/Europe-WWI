@@ -36,7 +36,7 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
   <div id="military-status" class="muted" style="font:10px/1.45 Arial;margin-top:8px">Ожидание начала войны. Мобилизация в мирное время пока не запущена.</div>
   <div id="battle-log" style="font:10px/1.45 Arial;color:var(--muted);margin-top:8px"></div>
  </div>
- <div class="section" id="historical-events-section"><div class="eyebrow">Хроника мировой войны</div><h2 style="margin-top:5px">Исторические события</h2><div class="muted" style="font:10px/1.4 Arial;margin-bottom:8px">Каталог будет заполнен после согласования исторических дат, шансов, условий и последствий.</div><div id="event-status" style="font:11px/1.45 Arial;color:var(--muted)">Дерево событий пока пусто.</div><div id="event-log" style="font:10px/1.45 Arial;margin-top:8px"></div></div><div class="section"><h2>Европа, Азия и Северная Африка</h2><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
+ <div class="section" id="historical-events-section"><div class="eyebrow">Хроника мировой войны</div><h2 style="margin-top:5px">Исторические события</h2><div class="muted" style="font:10px/1.4 Arial;margin-bottom:8px">События меняют дипломатический и военный баланс; сухопутные фронты строятся по соседним провинциям.</div><div id="event-status" style="font:11px/1.45 Arial;color:var(--muted)">Дерево событий пока пусто.</div><div id="event-log" style="font:10px/1.45 Arial;margin-top:8px"></div></div><div class="section"><h2>Европа, Азия и Северная Африка</h2><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
  <div id="country-list"></div>
  <div class="footer">Геометрия: Lungs of Tungsten IV: The Great War. Включены Европа, Азия от Ближнего Востока до Дальнего Востока, а также Северная Африка. Игрок выступает наблюдателем; тестовый инструмент поддерживает войны за независимость составных государств и автоматическое вступление всех их частей в международную войну.</div>
 </aside></main>
@@ -393,8 +393,7 @@ async function buildAdjacencyGraph(){
   for(const pair of candidatePairs){
    const [i,j]=pair.split(',').map(Number),a=featByIndex.get(i),b=featByIndex.get(j);
    if(!a||!b||!bboxOverlap(a.bbox,b.bbox))continue;
-   checked++;
-   try{if(turf.booleanIntersects(a.feature,b.feature)){graph.get(i).push(j);graph.get(j).push(i)}}catch(_){}
+    try{if(turf.booleanIntersects(a.feature,b.feature)){graph.get(i).push(j);graph.get(j).push(i)}}catch(_){}
   }
   adjacencyGraph=graph;
   return graph;
@@ -455,26 +454,34 @@ function battleScore(key,engaged){
  const s=getMilitaryState(key);
  return Math.max(1,engaged)*(0.72+s.modernization*.48+s.artillery*.22)*(0.8+Math.random()*.4);
 }
+function sideMilitaryKeys(war,side){return [...new Set((side==='attacker'?war.attackerCids:war.defenderCids).map(militaryStateKey))]}
+function sideArmyTotal(war,side){return sideMilitaryKeys(war,side).reduce((n,k)=>n+getMilitaryState(k).fielded,0)}
+function applySideLoss(war,side,loss){
+ const keys=sideMilitaryKeys(war,side),total=keys.reduce((n,k)=>n+getMilitaryState(k).fielded,0);let left=loss;
+ keys.forEach((key,i)=>{const s=getMilitaryState(key),part=i===keys.length-1?left:Math.min(s.fielded,Math.round(loss*(total?s.fielded/total:0))),actual=Math.min(s.fielded,part);s.fielded-=actual;s.casualties+=actual;left-=actual});
+}
 function runBattle(war,edge){
- const counterattack=Math.random()<.22,attackingState=counterattack?war.defenderState:war.attackerState,defendingState=counterattack?war.attackerState:war.defenderState,target=counterattack?edge.attacker:edge.defender;
- const a=getMilitaryState(attackingState),d=getMilitaryState(defendingState),aEngaged=Math.min(a.fielded,Math.max(1000,Math.round(a.fielded*.035))),dEngaged=Math.min(d.fielded,Math.max(1000,Math.round(d.fielded*.035)));
- if(aEngaged<1000||dEngaged<1000)return null;
- const as=battleScore(attackingState,aEngaged),ds=battleScore(defendingState,dEngaged)*1.12,attackerWins=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
- const aLoss=Math.min(a.fielded,Math.max(1,Math.round(aEngaged*intensity*(attackerWins?.75:1.15)))),dLoss=Math.min(d.fielded,Math.max(1,Math.round(dEngaged*intensity*(attackerWins?1.15:.75))));
- a.fielded-=aLoss;a.casualties+=aLoss;d.fielded-=dLoss;d.casualties+=dLoss;let captured='';
- if(attackerWins){captured=target.feature.properties.name||'провинция';changeRegionOwner(target,counterattack?war.defenderPrimary:war.attackerPrimary);a.territoryCaptured++}
- const text=(attackerWins?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+'; потери '+militaryLabel(attackingState)+' '+fmtThousands(aLoss)+' тыс., '+militaryLabel(defendingState)+' '+fmtThousands(dLoss)+' тыс.'+(captured?'; провинция занята':'');
- battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});return{attackerWins,aLoss,dLoss,captured,counterattack}
+ const counterattack=Math.random()<.22,attackSide=counterattack?'defender':'attacker',defendSide=counterattack?'attacker':'defender';
+ const attackingState=attackSide==='attacker'?war.attackerState:war.defenderState,defendingState=defendSide==='attacker'?war.attackerState:war.defenderState,target=counterattack?edge.attacker:edge.defender;
+ const aTotal=sideArmyTotal(war,attackSide),dTotal=sideArmyTotal(war,defendSide),aEngaged=Math.min(aTotal,Math.max(100,Math.round(aTotal*.035))),dEngaged=Math.min(dTotal,Math.max(100,Math.round(dTotal*.035)));
+ if(aEngaged<100||dEngaged<100)return null;
+ const score=(side,engaged)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);return Math.max(1,keys.reduce((n,k)=>{const s=getMilitaryState(k);return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)},0)*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
+ const as=score(attackSide,aEngaged),ds=score(defendSide,dEngaged)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
+ const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
+ applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
+ if(won){captured=target.feature.properties.name||'провинция';const newOwner=counterattack?war.defenderPrimary:war.attackerPrimary;changeRegionOwner(target,newOwner);getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
+ const text=(won?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+'; потери стороны наступления '+fmtThousands(aLoss)+' тыс., обороны '+fmtThousands(dLoss)+' тыс.'+(captured?'; провинция занята':'');
+ battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});return{attackerWins:won,aLoss,dLoss,captured,counterattack}
 }
 async function processMilitaryWeek(event){
  if(!activeWars.some(w=>w.status==='active'))return;
  let graph;try{graph=await buildAdjacencyGraph()}catch(e){updateMilitaryStatus(e.message);return}
  for(const war of activeWars.filter(w=>w.status==='active')){
   war.weeks++;
-  mobilizeOneWeek(war.attackerState);mobilizeOneWeek(war.defenderState);
+  sideMilitaryKeys(war,'attacker').forEach(mobilizeOneWeek);sideMilitaryKeys(war,'defender').forEach(mobilizeOneWeek);
   const edges=currentFrontEdges(war,graph);
   if(!edges.length){war.status='ended';war.result='Нет соприкасающихся сухопутных регионов или фронт исчез';battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text:'Война «'+war.name+'» остановлена: сухопутный фронт отсутствует.'});continue}
-  const battles=Math.min(3,Math.max(1,Math.floor(Math.min(getMilitaryState(war.attackerState).fielded,getMilitaryState(war.defenderState).fielded)/250000)+1));
+  const battles=Math.min(5,Math.max(1,Math.floor(Math.min(sideArmyTotal(war,'attacker'),sideArmyTotal(war,'defender'))/500)+1));
   for(let n=0;n<battles;n++){
    const live=currentFrontEdges(war,graph);if(!live.length)break;
    const edge=live[Math.floor(Math.random()*live.length)];
@@ -527,19 +534,43 @@ EVENT_CATALOG.sort((a,b)=>a.date.localeCompare(b.date));
 function eventFindCid(candidates){for(const cid of candidates){if(compositeStates[cid])return stateMainPart(cid);if(regionByCid[cid])return cid;}const names=Object.keys(regionByCid);for(const q of candidates){const found=names.find(cid=>(countryName(cid,sourceCountry[cid])+' '+(sourceCountry[cid]||'')).toLowerCase().includes(q.toLowerCase()));if(found)return found}return null}
 function eventHas(...candidates){return candidates.some(cid=>compositeStates[cid]?stateParts(cid).length>0:!!eventFindCid([cid]))}
 function eventStillOwns(cid){return (regionByCid[cid]||[]).some(l=>l.feature.properties.cid===cid)}
-function eventStartWar(a,b,name){const ac=typeof a==='string'&&compositeStates[a]?stateMainPart(a):(typeof a==='string'&&regionByCid[a]?a:eventFindCid([a])),bc=typeof b==='string'&&compositeStates[b]?stateMainPart(b):(typeof b==='string'&&regionByCid[b]?b:eventFindCid([b]));if(!ac||!bc||stateParent(ac)===stateParent(bc))return;const ap=stateParent(ac),bp=stateParent(bc);if(activeWars.some(w=>w.status==='active'&&((w.attackerState===ap&&w.defenderState===bp)||(w.attackerState===bp&&w.defenderState===ap))))return;const rec={type:'international',attacker:ac,defender:bc,attackerParts:stateParts(ap),defenderParts:stateParts(bp)};startMilitaryWar(rec);if(activeWars.length)activeWars[activeWars.length-1].name=name||activeWars[activeWars.length-1].name}
+function eventCoalition(cid){
+ const central=['DEU','AUT','HUN','BIH','TUR','BGR','FIN','SWE'];
+ const entente=['FRA','GBR','RUS','SRB','BEL','ROU','GRC','PRT','CZE','SVK','USA','JPN','MNE'];
+ if(cid==='ITA')return eventState.flags.italy_central?'central':eventState.flags.italy_entente?'entente':null;
+ if(cid==='ESP'||cid==='SPA')return eventState.flags.spain_central?'central':eventState.flags.spain_entente?'entente':null;
+ if(central.includes(cid))return'central';if(entente.includes(cid))return'entente';return null;
+}
+function addCountryToWarSide(war,cid,side){
+ const list=side==='attacker'?war.attackerCids:war.defenderCids;
+ const parts=stateParts(stateParent(cid));
+ for(const part of (parts.length?parts:[cid]))if(!list.includes(part))list.push(part);
+ getMilitaryState(militaryStateKey(cid)).startedMobilizing=true;
+}
+function eventStartWar(a,b,name){
+ const ac=typeof a==='string'&&compositeStates[a]?stateMainPart(a):(typeof a==='string'&&regionByCid[a]?a:eventFindCid([a]));
+ const bc=typeof b==='string'&&compositeStates[b]?stateMainPart(b):(typeof b==='string'&&regionByCid[b]?b:eventFindCid([b]));
+ if(!ac||!bc||stateParent(ac)===stateParent(bc))return;
+ const ap=stateParent(ac),bp=stateParent(bc),ca=eventCoalition(ac),cb=eventCoalition(bc);
+ if(ca&&cb&&ca!==cb){
+  let w=activeWars.find(x=>x.status==='active'&&x.coalitionWar&&x.attackerCoalition===ca&&x.defenderCoalition===cb),reverse=false;
+  if(!w){w=activeWars.find(x=>x.status==='active'&&x.coalitionWar&&x.attackerCoalition===cb&&x.defenderCoalition===ca);reverse=!!w}
+  if(w){addCountryToWarSide(w,ac,reverse?'defender':'attacker');addCountryToWarSide(w,bc,reverse?'attacker':'defender');persistMilitary();refreshPoliticalMap();renderMilitaryPanel();return w}
+ }
+ startMilitaryWar({type:'international',attacker:ac,defender:bc,attackerParts:stateParts(ap),defenderParts:stateParts(bp)});
+ const created=activeWars[activeWars.length-1];
+ if(created&&ca&&cb&&ca!==cb){created.coalitionWar=true;created.attackerCoalition=ca;created.defenderCoalition=cb;created.name=name||'Мировая война';persistMilitary()}
+ return created;
+}
 function eventJoinSide(cid,side){
  const actual=typeof cid==='string'&&regionByCid[cid]?cid:eventFindCid([cid]);if(!actual)return;
- const central=['DEU','AUT','HUN','BIH','TUR','BGR','FIN','SWE'],entente=['FRA','GBR','RUS','SRB','BEL','ITA','ROU','GRC','PRT','CZE','SVK'];
- let targetList=null;
- for(const w of activeWars.filter(x=>x.status==='active')){
-  if(side==='central'){if(w.attackerCids.some(x=>central.includes(x)))targetList=w.attackerCids;else if(w.defenderCids.some(x=>central.includes(x)))targetList=w.defenderCids;}
-  else{if(w.attackerCids.some(x=>entente.includes(x)))targetList=w.attackerCids;else if(w.defenderCids.some(x=>entente.includes(x)))targetList=w.defenderCids;}
-  if(targetList)break;
- }
- if(!targetList){const de=eventFindCid(['DEU']),fr=eventFindCid(['FRA']);if(!de||!fr)return;eventStartWar(de,fr,'Война Центральных держав против Антанты');const nw=activeWars.find(x=>x.status==='active'&&((x.attackerCids.includes(de)&&x.defenderCids.includes(fr))||(x.attackerCids.includes(fr)&&x.defenderCids.includes(de))));if(nw)targetList=side==='central'?(nw.attackerCids.includes(de)?nw.attackerCids:nw.defenderCids):(nw.attackerCids.includes(fr)?nw.attackerCids:nw.defenderCids);}
- if(targetList&&!targetList.includes(actual))targetList.push(actual);
- getMilitaryState(militaryStateKey(actual)).startedMobilizing=true;persistMilitary();refreshPoliticalMap()
+ let w=activeWars.find(x=>x.status==='active'&&x.coalitionWar&&(x.attackerCoalition===side||x.defenderCoalition===side));
+ if(!w){const de=eventFindCid(['DEU']),fr=eventFindCid(['FRA']);if(!de||!fr)return;w=eventStartWar(de,fr,'Мировая война')}
+ if(!w)return;
+ const target=w.attackerCoalition===side?'attacker':w.defenderCoalition===side?'defender':null;
+ if(target)addCountryToWarSide(w,actual,target);
+ else {const fallback=side==='central'?'attacker':'defender';addCountryToWarSide(w,actual,fallback)}
+ getMilitaryState(militaryStateKey(actual)).startedMobilizing=true;persistMilitary();refreshPoliticalMap();renderMilitaryPanel();
 }
 function eventIndependence(cid,name,flag){if(!regionByCid[cid]||stateOverrides[cid]?.independent)return;const parent=stateParent(cid);if(!compositeStates[parent]){eventState.flags[flag]=true;return}const loyal=stateParts(parent).filter(x=>x!==cid);stateOverrides[cid]={independent:true,name,color:'#8a5d9b'};localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));eventState.flags[flag]=true;regionByCid[cid].forEach(l=>l.setStyle(styleRegion(l.feature)));buildList();populateWarSelectors();refreshPoliticalMap();if(loyal.length)startMilitaryWar({type:'independence',attacker:cid,loyalistParts:loyal})}
 function eventCreateYugoslavPartition(){
