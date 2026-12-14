@@ -506,7 +506,7 @@ function eventStillOwns(cid){return (regionByCid[cid]||[]).some(l=>l.feature.pro
 function eventStartWar(a,b,name){const ac=typeof a==='string'&&compositeStates[a]?stateMainPart(a):(typeof a==='string'&&regionByCid[a]?a:eventFindCid([a])),bc=typeof b==='string'&&compositeStates[b]?stateMainPart(b):(typeof b==='string'&&regionByCid[b]?b:eventFindCid([b]));if(!ac||!bc||stateParent(ac)===stateParent(bc))return;const ap=stateParent(ac),bp=stateParent(bc);if(activeWars.some(w=>w.status==='active'&&((w.attackerState===ap&&w.defenderState===bp)||(w.attackerState===bp&&w.defenderState===ap))))return;const rec={type:'international',attacker:ac,defender:bc,attackerParts:stateParts(ap),defenderParts:stateParts(bp)};startMilitaryWar(rec);if(activeWars.length)activeWars[activeWars.length-1].name=name||activeWars[activeWars.length-1].name}
 function eventJoinSide(cid,side){
  const actual=typeof cid==='string'&&regionByCid[cid]?cid:eventFindCid([cid]);if(!actual)return;
- const central=['DEU','AUT','HUN','BIH','TUR','BGR'],entente=['FRA','GBR','RUS','SRB','BEL','ITA','ROU','GRC','PRT'];
+ const central=['DEU','AUT','HUN','BIH','TUR','BGR','FIN','SWE'],entente=['FRA','GBR','RUS','SRB','BEL','ITA','ROU','GRC','PRT','CZE','SVK'];
  let targetList=null;
  for(const w of activeWars.filter(x=>x.status==='active')){
   if(side==='central'){if(w.attackerCids.some(x=>central.includes(x)))targetList=w.attackerCids;else if(w.defenderCids.some(x=>central.includes(x)))targetList=w.defenderCids;}
