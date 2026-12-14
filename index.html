@@ -499,6 +499,7 @@ const EVENT_CATALOG=[
  {id:'spain_choice',title:'Испания решает вопрос о вступлении в мировую войну',date:'1916-06-01',before:30,after:30,chance:1,condition:()=>eventHas('ESP','SPA'),outcomes:[{weight:.20,label:'Испания вступает в Центральные державы',flag:'spain_central',effect:()=>eventJoinSide(eventFindCid(['ESP','SPA']),'central')},{weight:.10,label:'Испания вступает в Антанту',flag:'spain_entente',effect:()=>eventJoinSide(eventFindCid(['ESP','SPA']),'entente')},{weight:.70,label:'Испания сохраняет нейтралитет',flag:'spain_neutral',effect:()=>{eventState.flags['spain_crisis']=true}}]},
  {id:'epirus',title:'Греция пытается занять Северный Эпир и вторгается в Албанию',date:'1914-11-01',before:30,after:30,chance:.05,condition:()=>eventHas('GRC')&&eventHas('ALB')&&!eventState.flags['greece_neutral'],effect:()=>eventStartWar('GRC','ALB','Греко-албанский конфликт за Северный Эпир')}
 ];
+EVENT_CATALOG.sort((a,b)=>a.date.localeCompare(b.date));
 function eventFindCid(candidates){for(const cid of candidates){if(compositeStates[cid])return stateMainPart(cid);if(regionByCid[cid])return cid;}const names=Object.keys(regionByCid);for(const q of candidates){const found=names.find(cid=>(countryName(cid,sourceCountry[cid])+' '+(sourceCountry[cid]||'')).toLowerCase().includes(q.toLowerCase()));if(found)return found}return null}
 function eventHas(...candidates){return candidates.some(cid=>compositeStates[cid]?stateParts(cid).length>0:!!eventFindCid([cid]))}
 function eventStillOwns(cid){return (regionByCid[cid]||[]).some(l=>l.feature.properties.cid===cid)}
@@ -543,7 +544,7 @@ function renderEventPanel(){const status=document.getElementById('event-status')
 renderEventPanel();
 window.addEventListener('wwi:week',e=>{processHistoricalEvents(e.detail.date);processMilitaryWeek(e.detail).catch(err=>{console.error(err);updateMilitaryStatus('Ошибка военного расчёта: '+err.message)})});
 window.addEventListener('wwi:time-reset',()=>{
- activeWars=[];battleLog=[];forcedWarDeclarations.length=0;militaryStates={};savedRegionControl={};eventState.resolved={};eventState.history=[];eventState.flags={};localStorage.removeItem('wwi-event-state-v1');localStorage.removeItem(MILITARY_STORAGE_KEY);localStorage.removeItem(WAR_STORAGE_KEY);localStorage.removeItem('wwi-battle-log-v1');localStorage.removeItem(CONTROL_STORAGE_KEY);
+ activeWars=[];battleLog=[];forcedWarDeclarations.length=0;militaryStates={};savedRegionControl={};eventState.resolved={};eventState.history=[];eventState.flags={};if(regionByCid.FIN&&stateParent('FIN')==='FIN')eventState.flags['finland_independent']=true;localStorage.removeItem('wwi-event-state-v1');localStorage.removeItem(MILITARY_STORAGE_KEY);localStorage.removeItem(WAR_STORAGE_KEY);localStorage.removeItem('wwi-battle-log-v1');localStorage.removeItem(CONTROL_STORAGE_KEY);
  regionLayers.forEach((l,i)=>{const p=l.feature.properties;p.cid=p._wwiOriginalCid||p.cid});
  regionByCid={};regionLayers.forEach(l=>{const cid=l.feature.properties.cid;if(!regionByCid[cid])regionByCid[cid]=[];regionByCid[cid].push(l);l.setStyle(styleRegion(l.feature))});
  adjacencyGraph=null;initializeMilitaryStates();populateMilitarySelector();buildList();populateWarSelectors();renderMilitaryPanel();renderForcedWars();renderEventPanel();refreshPoliticalMap();updateMilitaryStatus('Симуляция сброшена к исходному состоянию.');
