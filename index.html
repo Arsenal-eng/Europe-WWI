@@ -36,7 +36,7 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
   <div id="military-status" class="muted" style="font:10px/1.45 Arial;margin-top:8px">Ожидание начала войны. Мобилизация в мирное время пока не запущена.</div>
   <div id="battle-log" style="font:10px/1.45 Arial;color:var(--muted);margin-top:8px"></div>
  </div>
- <div class="section"><h2>Европа, Азия и Северная Африка</h2><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
+ <div class="section" id="historical-events-section"><div class="eyebrow">Хроника мировой войны</div><h2 style="margin-top:5px">Исторические события</h2><div class="muted" style="font:10px/1.4 Arial;margin-bottom:8px">Каталог будет заполнен после согласования исторических дат, шансов, условий и последствий.</div><div id="event-status" style="font:11px/1.45 Arial;color:var(--muted)">Дерево событий пока пусто.</div><div id="event-log" style="font:10px/1.45 Arial;margin-top:8px"></div></div><div class="section"><h2>Европа, Азия и Северная Африка</h2><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
  <div id="country-list"></div>
  <div class="footer">Геометрия: Lungs of Tungsten IV: The Great War. Включены Европа, Азия от Ближнего Востока до Дальнего Востока, а также Северная Африка. Игрок выступает наблюдателем; тестовый инструмент поддерживает войны за независимость составных государств и автоматическое вступление всех их частей в международную войну.</div>
 </aside></main>
@@ -58,7 +58,9 @@ function stateMainPart(parent){return compositeStates[parent]?.main||parent}
 function countryName(cid,source){if(stateOverrides[cid]?.name)return stateOverrides[cid].name;if(compositeStates[stateParent(cid)])return compositeStates[stateParent(cid)].name;return ru[cid]||source||cid}
 function politicalUnitLabel(cid){if(stateOverrides[cid]?.independent)return countryName(cid,sourceCountry[cid])+' • независимое государство';if(stateParent(cid)==='AUSTRO_HUNGARY'){const labels={AUT:'Австрия (главная часть)',HUN:'Венгрия (коронная часть)',BIH:'Босния и Герцеговина (кондоминиум)'};return labels[cid]||countryName(cid,sourceCountry[cid])}if(stateParent(cid)==='RUSSIAN_EMPIRE'){const labels={RUS:'Россия (главная часть империи)',POL:'Царство Польское (автономия)',EST:'Эстляндская губерния',LAT:'Лифляндия и Курляндия',LIT:'Литовские губернии',UKR:'Малороссийские и юго-западные губернии',BLR:'Белорусские губернии',GEO:'Кавказское наместничество',ARM:'Армянские губернии',AZE:'Бакинская и Елизаветпольская губернии',KAZ:'Степные области',UZB:'Туркестанский край',TKM:'Закаспийская область',KGZ:'Семиреченская область',TJK:'Памирский край'};return labels[cid]||'Имперская территория'}return countryName(cid,sourceCountry[cid])}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function featureColor(f){const cid=f.properties.cid;if(stateOverrides[cid]?.color)return stateOverrides[cid].color;if(stateParent(cid)==='AUSTRO_HUNGARY')return '#d2ad63';if(stateParent(cid)==='RUSSIAN_EMPIRE')return colors.RUS||'#8b5b5b';return colors[cid]||'#9b9b91'}
+const WAR_SIDE_COLORS={attacker:'#a94f49',defender:'#477da5'};
+function countryWarSide(cid){for(const w of activeWars||[]){if(w.status!=='active')continue;if(w.attackerCids?.includes(cid))return'attacker';if(w.defenderCids?.includes(cid))return'defender'}return null}
+function featureColor(f){const side=countryWarSide(f.properties.cid);return side?WAR_SIDE_COLORS[side]:'#969696'}
 function styleRegion(f){return{color:'#4b5355',weight:.65,opacity:.92,fillColor:featureColor(f),fillOpacity:.78}}
 function selectRegion(f,l){if(selectedLayer)selectedLayer.setStyle(styleRegion(selectedLayer.feature));selectedLayer=l;l.setStyle({color:'#fff0c4',weight:2.5,fillOpacity:.96});const p=f.properties,cid=p.cid;document.getElementById('name').textContent=p.name||'Регион';document.getElementById('owner').textContent=countryName(cid,sourceCountry[cid])+' • '+cid+(stateOverrides[cid]?.independent?' • независимость':'');document.getElementById('flag').textContent=cid==='DEU'?'⚑':cid==='RUS'?'⚑':cid==='TUR'?'☾':'🏛️';}
 let sourceCountry={};
@@ -375,6 +377,7 @@ async function buildAdjacencyGraph(){
  })();
  try{return await adjacencyPromise}finally{adjacencyPromise=null}
 }
+function refreshPoliticalMap(){regionLayers.forEach(l=>l.setStyle(styleRegion(l.feature)))}
 function startMilitaryWar(record){
  let attackerCids,defenderCids,attackerState,defenderState,attackerPrimary,defenderPrimary;
  if(record.type==='independence'){
@@ -390,7 +393,7 @@ function startMilitaryWar(record){
  if(!defenderCids.length)return;
  const id='war-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
  const war={id,type:record.type,attackerCids,defenderCids,attackerState,defenderState,attackerPrimary,defenderPrimary,name:militaryLabel(attackerState)+' — '+militaryLabel(defenderState),status:'active',weeks:0};
- activeWars.push(war);
+ activeWars.push(war);refreshPoliticalMap();
  getMilitaryState(attackerState).startedMobilizing=true;
  getMilitaryState(defenderState).startedMobilizing=true;
  persistMilitary();renderMilitaryPanel();
@@ -429,26 +432,15 @@ function battleScore(key,engaged){
  return Math.max(1,engaged)*(0.72+s.modernization*.48+s.artillery*.22)*(0.8+Math.random()*.4);
 }
 function runBattle(war,edge){
- const a=getMilitaryState(war.attackerState),d=getMilitaryState(war.defenderState);
- const aEngaged=Math.min(a.fielded,Math.max(15000,Math.round(a.fielded*.035)));
- const dEngaged=Math.min(d.fielded,Math.max(15000,Math.round(d.fielded*.035)));
+ const counterattack=Math.random()<.22,attackingState=counterattack?war.defenderState:war.attackerState,defendingState=counterattack?war.attackerState:war.defenderState,target=counterattack?edge.attacker:edge.defender;
+ const a=getMilitaryState(attackingState),d=getMilitaryState(defendingState),aEngaged=Math.min(a.fielded,Math.max(1000,Math.round(a.fielded*.035))),dEngaged=Math.min(d.fielded,Math.max(1000,Math.round(d.fielded*.035)));
  if(aEngaged<1000||dEngaged<1000)return null;
- const as=battleScore(war.attackerState,aEngaged),ds=battleScore(war.defenderState,dEngaged)*1.12;
- const attackerWins=Math.random()<as/(as+ds);
- const intensity=.008+Math.random()*.018;
- const aLoss=Math.min(a.fielded,Math.max(1,Math.round(aEngaged*intensity*(attackerWins?.75:1.15))));
- const dLoss=Math.min(d.fielded,Math.max(1,Math.round(dEngaged*intensity*(attackerWins?1.15:.75))));
- a.fielded-=aLoss;a.casualties+=aLoss;d.fielded-=dLoss;d.casualties+=dLoss;
- let captured='';
- if(attackerWins){
-  const target=edge.defender,owner=target.feature.properties.cid;
-  changeRegionOwner(target,war.attackerPrimary);
-  getMilitaryState(war.attackerState).territoryCaptured++;
-  captured=target.feature.properties.name||'регион';
- }
- const text=(attackerWins?'Успех наступления':'Оборона удержала фронт')+': '+(edge.defender.feature.properties.name||'регион')+'; потери '+militaryLabel(war.attackerState)+' '+fmtThousands(aLoss)+' тыс., '+militaryLabel(war.defenderState)+' '+fmtThousands(dLoss)+' тыс.'+(captured?'; занят регион «'+captured+'»':'');
- battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});
- return {attackerWins,aLoss,dLoss,captured};
+ const as=battleScore(attackingState,aEngaged),ds=battleScore(defendingState,dEngaged)*1.12,attackerWins=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
+ const aLoss=Math.min(a.fielded,Math.max(1,Math.round(aEngaged*intensity*(attackerWins?.75:1.15)))),dLoss=Math.min(d.fielded,Math.max(1,Math.round(dEngaged*intensity*(attackerWins?1.15:.75))));
+ a.fielded-=aLoss;a.casualties+=aLoss;d.fielded-=dLoss;d.casualties+=dLoss;let captured='';
+ if(attackerWins){captured=target.feature.properties.name||'провинция';changeRegionOwner(target,counterattack?war.defenderPrimary:war.attackerPrimary);a.territoryCaptured++}
+ const text=(attackerWins?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+'; потери '+militaryLabel(attackingState)+' '+fmtThousands(aLoss)+' тыс., '+militaryLabel(defendingState)+' '+fmtThousands(dLoss)+' тыс.'+(captured?'; провинция занята':'');
+ battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});return{attackerWins,aLoss,dLoss,captured,counterattack}
 }
 async function processMilitaryWeek(event){
  if(!activeWars.some(w=>w.status==='active'))return;
@@ -466,15 +458,36 @@ async function processMilitaryWeek(event){
   }
   if(!currentFrontEdges(war,graph).length){war.status='ended';war.result='Фронт ликвидирован';}
  }
- persistMilitary();renderMilitaryPanel();
+ persistMilitary();refreshPoliticalMap();renderMilitaryPanel();
  updateMilitaryStatus('Неделя обработана. Активных войн: '+activeWars.filter(w=>w.status==='active').length+'.');
 }
-window.addEventListener('wwi:week',e=>{processMilitaryWeek(e.detail).catch(err=>{console.error(err);updateMilitaryStatus('Ошибка военного расчёта: '+err.message)})});
+// Движок событий: шанс задаётся на всё окно ±30 дней от исторической даты.
+const EVENT_CATALOG=[];
+const eventState=readLocalJSON('wwi-event-state-v1',{resolved:{},history:[],flags:{}});
+function persistEvents(){localStorage.setItem('wwi-event-state-v1',JSON.stringify(eventState))}
+function executeHistoricalEvent(event,date){eventState.resolved[event.id]='fired';(event.setFlags||[]).forEach(f=>eventState.flags[f]=true);if(event.effect)event.effect({date,eventState,militaryStates,activeWars});eventState.history.push({id:event.id,title:event.title,date:date.toISOString().slice(0,10)});(event.children||[]).forEach(id=>eventState.flags['unlocked:'+id]=true);persistEvents();renderEventPanel()}
+function processHistoricalEvents(date){
+ for(const event of EVENT_CATALOG){if(eventState.resolved[event.id])continue;
+  const anchor=new Date(event.date+'T00:00:00Z'),start=new Date(anchor.getTime()-30*86400000),end=new Date(anchor.getTime()+30*86400000);
+  if(date<start)continue;if(date>end){eventState.resolved[event.id]='missed';continue}
+  if(event.parent&&!eventState.flags['unlocked:'+event.id])continue;
+  if(event.requiresWar&&!activeWars.some(w=>w.status==='active'))continue;
+  if(event.requiresFlags?.some(f=>!eventState.flags[f]))continue;
+  if(event.forbidsFlags?.some(f=>eventState.flags[f]))continue;
+  if(event.condition&&!event.condition({date,eventState,militaryStates,activeWars}))continue;
+  const chance=Math.max(0,Math.min(1,Number(event.chance)||0)),weekly=1-Math.pow(1-chance,7/61);
+  if(Math.random()<weekly)executeHistoricalEvent(event,date);
+ }
+ persistEvents();renderEventPanel()
+}
+function renderEventPanel(){const status=document.getElementById('event-status'),log=document.getElementById('event-log');if(!status||!log)return;const fired=eventState.history.length,missed=Object.values(eventState.resolved).filter(x=>x==='missed').length;status.textContent=EVENT_CATALOG.length?'Событий: '+EVENT_CATALOG.length+' · произошло: '+fired+' · пропущено: '+missed:'Дерево событий пока пусто. Ждёт согласованных исторических событий.';log.innerHTML=eventState.history.slice(-8).reverse().map(x=>'<div style="padding:5px 0;border-bottom:1px solid #293a45"><b style="color:var(--gold)">'+escapeHtml(x.title)+'</b><br>'+escapeHtml(x.date)+'</div>').join('')}
+renderEventPanel();
+window.addEventListener('wwi:week',e=>{processHistoricalEvents(e.detail.date);processMilitaryWeek(e.detail).catch(err=>{console.error(err);updateMilitaryStatus('Ошибка военного расчёта: '+err.message)})});
 window.addEventListener('wwi:time-reset',()=>{
- activeWars=[];battleLog=[];forcedWarDeclarations.length=0;militaryStates={};savedRegionControl={};localStorage.removeItem(MILITARY_STORAGE_KEY);localStorage.removeItem(WAR_STORAGE_KEY);localStorage.removeItem('wwi-battle-log-v1');localStorage.removeItem(CONTROL_STORAGE_KEY);
+ activeWars=[];battleLog=[];forcedWarDeclarations.length=0;militaryStates={};savedRegionControl={};eventState.resolved={};eventState.history=[];eventState.flags={};localStorage.removeItem('wwi-event-state-v1');localStorage.removeItem(MILITARY_STORAGE_KEY);localStorage.removeItem(WAR_STORAGE_KEY);localStorage.removeItem('wwi-battle-log-v1');localStorage.removeItem(CONTROL_STORAGE_KEY);
  regionLayers.forEach((l,i)=>{const p=l.feature.properties;p.cid=p._wwiOriginalCid||p.cid});
  regionByCid={};regionLayers.forEach(l=>{const cid=l.feature.properties.cid;if(!regionByCid[cid])regionByCid[cid]=[];regionByCid[cid].push(l);l.setStyle(styleRegion(l.feature))});
- adjacencyGraph=null;initializeMilitaryStates();populateMilitarySelector();buildList();populateWarSelectors();renderMilitaryPanel();renderForcedWars();updateMilitaryStatus('Симуляция сброшена к исходному состоянию.');
+ adjacencyGraph=null;initializeMilitaryStates();populateMilitarySelector();buildList();populateWarSelectors();renderMilitaryPanel();renderForcedWars();renderEventPanel();refreshPoliticalMap();updateMilitaryStatus('Симуляция сброшена к исходному состоянию.');
 });
 
 </script>
