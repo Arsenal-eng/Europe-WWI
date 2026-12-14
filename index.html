@@ -84,7 +84,7 @@ function renderGameClock(){
 clockToggle.addEventListener('click',()=>{clockRunning=!clockRunning;clockLastFrame=performance.now();renderGameClock()});
 clockReset.addEventListener('click',()=>{gameElapsedRealMs=0;emittedGameWeeks=0;clockLastFrame=performance.now();renderGameClock();window.dispatchEvent(new CustomEvent('wwi:time-reset',{detail:{date:currentGameDate()}}))});
 function gameClockFrame(now){
- const delta=Math.max(0,Math.min(now-clockLastFrame,1000));clockLastFrame=now;
+ const delta=Math.max(0,now-clockLastFrame);clockLastFrame=now;
  if(clockRunning){
   gameElapsedRealMs+=delta;
   const totalWeeks=Math.floor(gameElapsedRealMs/REAL_MS_PER_GAME_WEEK);
