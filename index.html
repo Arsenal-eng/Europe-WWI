@@ -62,7 +62,7 @@ function featureColor(f){const cid=f.properties.cid;if(stateOverrides[cid]?.colo
 function styleRegion(f){return{color:'#4b5355',weight:.65,opacity:.92,fillColor:featureColor(f),fillOpacity:.78}}
 function selectRegion(f,l){if(selectedLayer)selectedLayer.setStyle(styleRegion(selectedLayer.feature));selectedLayer=l;l.setStyle({color:'#fff0c4',weight:2.5,fillOpacity:.96});const p=f.properties,cid=p.cid;document.getElementById('name').textContent=p.name||'Регион';document.getElementById('owner').textContent=countryName(cid,sourceCountry[cid])+' • '+cid+(stateOverrides[cid]?.independent?' • независимость':'');document.getElementById('flag').textContent=cid==='DEU'?'⚑':cid==='RUS'?'⚑':cid==='TUR'?'☾':'🏛️';}
 let sourceCountry={};
-function addRegion(f){const layer=L.geoJSON(f,{style:styleRegion,onEachFeature:(feature,l)=>{l.feature=feature;l.on('click',()=>selectRegion(feature,l));l.bindTooltip(escapeHtml(feature.properties.name||'Регион'),{sticky:true,opacity:.9});}});layer.addTo(regionLayer);layer.eachLayer(l=>{l.feature=f;regionLayers.push(l);if(!regionByCid[f.properties.cid])regionByCid[f.properties.cid]=[];regionByCid[f.properties.cid].push(l)});}
+function addRegion(f){const layer=L.geoJSON(f,{style:styleRegion,onEachFeature:(feature,l)=>{l.feature=feature;l.on('click',()=>selectRegion(feature,l));l.bindTooltip(escapeHtml(feature.properties.name||'Регион'),{sticky:true,opacity:.9});}});layer.feature=f;layer.addTo(regionLayer);regionLayers.push(layer);if(!regionByCid[f.properties.cid])regionByCid[f.properties.cid]=[];regionByCid[f.properties.cid].push(layer);}
 function addCity(f){const p=f.properties||{},c=f.geometry.coordinates;const m=L.circleMarker([c[1],c[0]],{radius:2.5,color:'#27333a',weight:1,fillColor:'#f6e5b7',fillOpacity:.95});m.bindTooltip(escapeHtml(p.label||'Город'));cityLayer.addLayer(m)}
 function buildList(){const list=document.getElementById('country-list');list.innerHTML='';const groups={};Object.keys(regionByCid).forEach(cid=>{const key=stateParent(cid);if(!groups[key])groups[key]={cid:key,cids:[],count:0,name:countryName(cid,sourceCountry[cid])};groups[key].cids.push(cid);groups[key].count+=regionByCid[cid].length});const entries=Object.values(groups).sort((a,b)=>a.name.localeCompare(b.name,'ru'));entries.forEach(x=>{const el=document.createElement('div');el.className='country';el.dataset.search=(x.name+' '+x.cids.join(' ')).toLowerCase();el.innerHTML='<span>'+escapeHtml(x.name)+'</span><small>'+x.count+' регионов</small>';el.onclick=()=>{const ls=x.cids.flatMap(cid=>regionByCid[cid]||[]);if(!ls.length)return;let b=L.latLngBounds([]);ls.forEach(l=>b.extend(l.getBounds()));map.fitBounds(b,{padding:[18,18],maxZoom:6});const first=ls[0];selectRegion(first.feature,first);document.querySelectorAll('.country').forEach(n=>n.classList.remove('active'));el.classList.add('active')};list.appendChild(el)});document.getElementById('country-count').textContent=Object.keys(regionByCid).length;document.getElementById('region-count').textContent=regions.length;}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('europe1914-lot4',1);req.onupgradeneeded=()=>req.result.createObjectStore('maps');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
@@ -339,9 +339,9 @@ async function buildAdjacencyGraph(){
    }
   }
   const graph=new Map(regionLayers.map((_,i)=>[i,[]]));
-  let checked=0;
+  const featByIndex=new Map(feats.map(x=>[x.index,x]));
   for(const pair of candidatePairs){
-   const [i,j]=pair.split(',').map(Number),a=feats.find(x=>x.index===i),b=feats.find(x=>x.index===j);
+   const [i,j]=pair.split(',').map(Number),a=featByIndex.get(i),b=featByIndex.get(j);
    if(!a||!b||!bboxOverlap(a.bbox,b.bbox))continue;
    checked++;
    try{if(turf.booleanIntersects(a.feature,b.feature)){graph.get(i).push(j);graph.get(j).push(i)}}catch(_){}
@@ -355,8 +355,8 @@ function startMilitaryWar(record){
  let attackerCids,defenderCids,attackerState,defenderState,attackerPrimary,defenderPrimary;
  if(record.type==='independence'){
   attackerCids=[record.attacker];defenderCids=record.loyalistParts||[];
-  attackerState=militaryStateKey(record.attacker);defenderState=record.parentName==='Российская империя'?'RUSSIAN_EMPIRE':'AUSTRO_HUNGARY';
-  attackerPrimary=record.attacker;defenderPrimary=defenderCids[0];
+  attackerState=militaryStateKey(record.attacker);defenderState=militaryStateKey(defenderCids[0]);
+  attackerPrimary=record.attacker;defenderPrimary=defenderCids.find(x=>compositeStates[defenderState]?.main===x)||defenderCids[0];
  }else{
   attackerCids=record.attackerParts||[record.attacker];defenderCids=record.defenderParts||[record.defender];
   attackerState=militaryStateKey(attackerCids[0]);defenderState=militaryStateKey(defenderCids[0]);
@@ -388,7 +388,7 @@ function changeRegionOwner(layer,newCid){
  regionByCid[newCid].push(layer);
  p.cid=newCid;savedRegionControl[p._wwiKey]=newCid;
  layer.setStyle(styleRegion(f));
- if(selectedLayer===layer)selectRegion(f,layer);
+ if(selectedLayer?.feature===f)selectRegion(f,selectedLayer);
  buildList();populateWarSelectors();populateMilitarySelector();
  return true;
 }
