@@ -133,7 +133,7 @@ function renderForcedWars(){
  if(!forcedWarDeclarations.length){out.textContent='Тестовых объявлений пока нет.';return}
  out.innerHTML=forcedWarDeclarations.slice().reverse().map((w,i)=>{
   const sides=w.type==='independence'
-   ?'<b>'+escapeHtml(w.attackerName)+'</b> отделяется от <b>'+escapeHtml(w.parentName)+'</b>. Тип конфликта: <b>война за независимость / восстание</b>.'
+   ?'<b>'+escapeHtml(w.attackerName)+'</b> отделяется от <b>'+escapeHtml(w.parentName)+'</b>. Тип конфликта: <b>война за независимость / восстание</b>. На стороне прежнего государства остаются: '+escapeHtml((w.loyalistNames||[]).join(', '))+'.'
    :'<b>'+escapeHtml(w.attackerNames.join(', '))+'</b> вступают в войну против <b>'+escapeHtml(w.defenderNames.join(', '))+'</b>. Все составные части обеих держав автоматически присоединены к своим сторонам.';
   return '<div style="padding:6px 0;border-bottom:1px solid #293a45"><span style="color:var(--gold)">ТЕСТОВОЕ СОБЫТИЕ #'+(forcedWarDeclarations.length-i)+'</span><br>'+sides+'<br><span style="font-size:10px">'+escapeHtml(w.time)+'</span></div>';
  }).join('');
@@ -152,7 +152,8 @@ function declareTestWar(attackerCid,defenderCid){
   localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
   regionByCid[attackerCid]?.forEach(l=>l.setStyle(styleRegion(l.feature)));
   buildList();populateWarSelectors();
-  forcedWarDeclarations.push({type:'independence',attacker:attackerCid,defender:defenderCid,attackerName:rebelName,parentName,time:new Date().toLocaleString('ru-RU')});
+  const loyalistParts=stateParts(attackerParent).filter(cid=>cid!==attackerCid);
+  forcedWarDeclarations.push({type:'independence',attacker:attackerCid,defender:defenderCid,attackerName:rebelName,parentName,loyalistParts,loyalistNames:loyalistParts.map(cid=>countryName(cid,sourceCountry[cid])),time:new Date().toLocaleString('ru-RU')});
   renderForcedWars();return {ok:true};
  }
  const attackerParts=stateParts(attackerParent),defenderParts=stateParts(defenderParent);
