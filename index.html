@@ -19,9 +19,9 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
 <main><div style="position:relative;min-width:0"><div id="map"></div><div id="loading">Загрузка региональной карты LOT4…</div></div>
 <aside>
  <div class="section"><div class="eyebrow">Выбранная территория</div><span class="flag" id="flag">🌍</span><h1 id="name">Европа, 1914</h1><div class="muted" id="owner">Выберите регион на карте</div><div class="stats"><div class="stat"><b id="region-count">—</b><small>Регионов</small></div><div class="stat"><b id="country-count">—</b><small>Образований</small></div></div></div>
- <div class="section" id="scenario-section"><div class="eyebrow">Генератор альтернативной истории</div><h2 style="margin-top:5px">Сценарий Великой войны</h2><div class="muted" style="font:11px Arial;margin-bottom:9px">Наблюдайте, как государства самостоятельно меняют ход истории. Генератор задаёт альтернативные стартовые условия для симуляции.</div><label style="display:block;font:11px Arial;color:var(--muted);margin-bottom:5px" for="event-count">Количество крупных развилок</label><select id="event-count" class="search" style="margin-bottom:8px"><option value="3">3 события · короткий сценарий</option><option value="5" selected>5 событий · стандартный</option><option value="7">7 событий · насыщенный</option><option value="9">9 событий · хаос в Европе</option></select><button id="generate-scenario" class="policy-button" style="width:100%;text-align:center;background:#394a43;border-color:#8b9b75;font-weight:bold">Сгенерировать сценарий</button><div id="scenario-output" style="margin-top:10px"><div class="muted" style="font:11px Arial">Нажми кнопку, чтобы определить, каким образом Европа свернёт с исторического пути.</div></div></div><div class="section" id="war-test-section"><div class="eyebrow">Инструмент тестирования</div><h2 style="margin-top:5px">Принудительное объявление войны</h2><div class="muted" style="font:11px Arial;margin-bottom:8px">Тестовый режим: выберите любые две стороны. Исторический повод, общая граница и дипломатические условия не проверяются.</div><label for="war-attacker" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-инициатор</label><select id="war-attacker" class="search"></select><label for="war-defender" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-цель</label><select id="war-defender" class="search"></select><button id="force-war" class="policy-button" style="width:100%;text-align:center;background:#593b35;border-color:#a66b5b;font-weight:bold">Объявить войну (тест)</button><div id="war-test-log" style="margin-top:9px;font:11px/1.45 Arial;color:var(--muted)">Тестовых объявлений пока нет.</div></div><div class="section"><h2>Европа, Азия и Северная Африка</h2><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
+ <div class="section" id="scenario-section"><div class="eyebrow">Генератор альтернативной истории</div><h2 style="margin-top:5px">Сценарий Великой войны</h2><div class="muted" style="font:11px Arial;margin-bottom:9px">Наблюдайте, как государства самостоятельно меняют ход истории. Генератор задаёт альтернативные стартовые условия для симуляции.</div><label style="display:block;font:11px Arial;color:var(--muted);margin-bottom:5px" for="event-count">Количество крупных развилок</label><select id="event-count" class="search" style="margin-bottom:8px"><option value="3">3 события · короткий сценарий</option><option value="5" selected>5 событий · стандартный</option><option value="7">7 событий · насыщенный</option><option value="9">9 событий · хаос в Европе</option></select><button id="generate-scenario" class="policy-button" style="width:100%;text-align:center;background:#394a43;border-color:#8b9b75;font-weight:bold">Сгенерировать сценарий</button><div id="scenario-output" style="margin-top:10px"><div class="muted" style="font:11px Arial">Нажми кнопку, чтобы определить, каким образом Европа свернёт с исторического пути.</div></div></div><div class="section" id="war-test-section"><div class="eyebrow">Инструмент тестирования</div><h2 style="margin-top:5px">Принудительное объявление войны</h2><div class="muted" style="font:11px Arial;margin-bottom:8px">Выберите любые две стороны. Если одна часть Австро-Венгрии выступает против другой, это война за независимость: мятежная часть отделяется, получает новое имя и цвет. В международной войне все части обеих держав автоматически вступают на стороне своей страны.</div><label for="war-attacker" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-инициатор</label><select id="war-attacker" class="search"></select><label for="war-defender" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-цель</label><select id="war-defender" class="search"></select><button id="force-war" class="policy-button" style="width:100%;text-align:center;background:#593b35;border-color:#a66b5b;font-weight:bold">Объявить войну (тест)</button><div id="war-test-log" style="margin-top:9px;font:11px/1.45 Arial;color:var(--muted)">Тестовых объявлений пока нет.</div></div><div class="section"><h2>Европа, Азия и Северная Африка</h2><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
  <div id="country-list"></div>
- <div class="footer">Геометрия: Lungs of Tungsten IV: The Great War. Включены Европа, Азия от Ближнего Востока до Дальнего Востока, а также Северная Африка. Игрок выступает наблюдателем; ручное объявление войны доступно только в тестовом инструменте.</div>
+ <div class="footer">Геометрия: Lungs of Tungsten IV: The Great War. Включены Европа, Азия от Ближнего Востока до Дальнего Востока, а также Северная Африка. Игрок выступает наблюдателем; тестовый инструмент поддерживает войны за независимость составных государств и автоматическое вступление всех их частей в международную войну.</div>
 </aside></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -31,15 +31,22 @@ const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([46,16],4);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap contributors © CARTO',subdomains:'abcd',maxZoom:10}).addTo(map);
 let colors={};let regions=[],countries=[],mapCities=[],regionLayer=L.featureGroup().addTo(map),cityLayer=L.layerGroup();let regionByCid={},regionLayers=[],selectedLayer=null,showNames=true;
 const ru={DEU:'Германская империя',RUS:'Российская империя',TUR:'Османская империя',AUT:'Австрийская часть Австро-Венгрии',HUN:'Венгерская часть Австро-Венгрии',GBR:'Великобритания и Ирландия',FRA:'Французская республика',ITA:'Итальянское королевство',ESP:'Королевство Испания',PRT:'Португалия',NLD:'Нидерланды',BEL:'Бельгия',DNK:'Дания',NOR:'Норвегия',SWE:'Швеция',FIN:'Великое княжество Финляндское',GRC:'Греция',SRB:'Сербия',MNE:'Черногория',BGR:'Болгария',ROU:'Румыния',ALB:'Албания',BIH:'Босния и Герцеговина',POL:'Царство Польское',CHE:'Швейцария',LUX:'Люксембург',AND:'Андорра',MCO:'Монако',LIE:'Лихтенштейн',ICE:'Исландия',FAR:'Фарерские острова',GIB:'Гибралтар',MLT:'Мальта',CYP:'Кипр',EGY:'Египет',TUN:'Тунис',LBY:'Триполитания',CYR:'Киренаика',MAR:'Французский протекторат в Марокко',MOR:'Испанский протекторат в Марокко',IFN:'Сиди-Ифни',TDS:'Южные территории Алжира',XNM:'Нейтральный Морене',UKN:'Неопределённая территория',JMY:'Ян-Майен'};
-function countryName(cid,source){if(cid==='AUT'||cid==='HUN'||cid==='BIH')return 'Австро-Венгрия';return ru[cid]||source||cid}
+const compositeStates={AUSTRO_HUNGARY:{name:'Австро-Венгрия',main:'AUT',parts:['AUT','HUN','BIH']}};
+const stateOverrides=(()=>{try{return JSON.parse(localStorage.getItem('wwi-state-overrides')||'{}')}catch(_){return {}}})();
+const severedRelations=new Set();
+function stateParent(cid){if(stateOverrides[cid]?.independent)return cid;for(const [id,state] of Object.entries(compositeStates))if(state.parts.includes(cid))return id;return cid}
+function stateParts(parent){if(compositeStates[parent])return compositeStates[parent].parts.filter(cid=>Object.keys(regionByCid).includes(cid)&&!stateOverrides[cid]?.independent);return Object.keys(regionByCid).filter(cid=>stateParent(cid)===parent)}
+function stateMainPart(parent){return compositeStates[parent]?.main||parent}
+function countryName(cid,source){if(stateOverrides[cid]?.name)return stateOverrides[cid].name;if(compositeStates[stateParent(cid)])return compositeStates[stateParent(cid)].name;return ru[cid]||source||cid}
+function politicalUnitLabel(cid){if(stateOverrides[cid]?.independent)return countryName(cid,sourceCountry[cid])+' • независимое государство';if(stateParent(cid)==='AUSTRO_HUNGARY'){const labels={AUT:'Австрия (главная часть)',HUN:'Венгрия (коронная часть)',BIH:'Босния и Герцеговина (кондоминиум)'};return labels[cid]||countryName(cid,sourceCountry[cid])}return countryName(cid,sourceCountry[cid])}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function featureColor(f){const cid=f.properties.cid;if(cid==='AUT'||cid==='HUN'||cid==='BIH')return '#d2ad63';return colors[cid]||'#9b9b91'}
+function featureColor(f){const cid=f.properties.cid;if(stateOverrides[cid]?.color)return stateOverrides[cid].color;if(stateParent(cid)==='AUSTRO_HUNGARY')return '#d2ad63';return colors[cid]||'#9b9b91'}
 function styleRegion(f){return{color:'#4b5355',weight:.65,opacity:.92,fillColor:featureColor(f),fillOpacity:.78}}
-function selectRegion(f,l){if(selectedLayer)selectedLayer.setStyle(styleRegion(selectedLayer.feature));selectedLayer=l;l.setStyle({color:'#fff0c4',weight:2.5,fillOpacity:.96});const p=f.properties,cid=p.cid;document.getElementById('name').textContent=p.name||'Регион';document.getElementById('owner').textContent=countryName(cid,sourceCountry[cid])+' • '+cid;document.getElementById('flag').textContent=cid==='DEU'?'⚑':cid==='RUS'?'⚑':cid==='TUR'?'☾':'🏛️';}
+function selectRegion(f,l){if(selectedLayer)selectedLayer.setStyle(styleRegion(selectedLayer.feature));selectedLayer=l;l.setStyle({color:'#fff0c4',weight:2.5,fillOpacity:.96});const p=f.properties,cid=p.cid;document.getElementById('name').textContent=p.name||'Регион';document.getElementById('owner').textContent=countryName(cid,sourceCountry[cid])+' • '+cid+(stateOverrides[cid]?.independent?' • независимость':'');document.getElementById('flag').textContent=cid==='DEU'?'⚑':cid==='RUS'?'⚑':cid==='TUR'?'☾':'🏛️';}
 let sourceCountry={};
 function addRegion(f){const layer=L.geoJSON(f,{style:styleRegion,onEachFeature:(feature,l)=>{l.feature=feature;l.on('click',()=>selectRegion(feature,l));l.bindTooltip(escapeHtml(feature.properties.name||'Регион'),{sticky:true,opacity:.9});}});layer.addTo(regionLayer);layer.eachLayer(l=>{l.feature=f;regionLayers.push(l);if(!regionByCid[f.properties.cid])regionByCid[f.properties.cid]=[];regionByCid[f.properties.cid].push(l)});}
 function addCity(f){const p=f.properties||{},c=f.geometry.coordinates;const m=L.circleMarker([c[1],c[0]],{radius:2.5,color:'#27333a',weight:1,fillColor:'#f6e5b7',fillOpacity:.95});m.bindTooltip(escapeHtml(p.label||'Город'));cityLayer.addLayer(m)}
-function buildList(){const list=document.getElementById('country-list');list.innerHTML='';const groups={};Object.keys(regionByCid).forEach(cid=>{const key=['AUT','HUN','BIH'].includes(cid)?'AUSTRO_HUNGARY':cid;if(!groups[key])groups[key]={cid:key,cids:[],count:0,name:countryName(cid,sourceCountry[cid])};groups[key].cids.push(cid);groups[key].count+=regionByCid[cid].length});const entries=Object.values(groups).sort((a,b)=>a.name.localeCompare(b.name,'ru'));entries.forEach(x=>{const el=document.createElement('div');el.className='country';el.dataset.search=(x.name+' '+x.cids.join(' ')).toLowerCase();el.innerHTML='<span>'+escapeHtml(x.name)+'</span><small>'+x.count+' регионов</small>';el.onclick=()=>{const ls=x.cids.flatMap(cid=>regionByCid[cid]||[]);if(!ls.length)return;let b=L.latLngBounds([]);ls.forEach(l=>b.extend(l.getBounds()));map.fitBounds(b,{padding:[18,18],maxZoom:6});const first=ls[0];selectRegion(first.feature,first);document.querySelectorAll('.country').forEach(n=>n.classList.remove('active'));el.classList.add('active')};list.appendChild(el)});document.getElementById('country-count').textContent=Object.keys(regionByCid).length;document.getElementById('region-count').textContent=regions.length;}
+function buildList(){const list=document.getElementById('country-list');list.innerHTML='';const groups={};Object.keys(regionByCid).forEach(cid=>{const key=stateParent(cid);if(!groups[key])groups[key]={cid:key,cids:[],count:0,name:countryName(cid,sourceCountry[cid])};groups[key].cids.push(cid);groups[key].count+=regionByCid[cid].length});const entries=Object.values(groups).sort((a,b)=>a.name.localeCompare(b.name,'ru'));entries.forEach(x=>{const el=document.createElement('div');el.className='country';el.dataset.search=(x.name+' '+x.cids.join(' ')).toLowerCase();el.innerHTML='<span>'+escapeHtml(x.name)+'</span><small>'+x.count+' регионов</small>';el.onclick=()=>{const ls=x.cids.flatMap(cid=>regionByCid[cid]||[]);if(!ls.length)return;let b=L.latLngBounds([]);ls.forEach(l=>b.extend(l.getBounds()));map.fitBounds(b,{padding:[18,18],maxZoom:6});const first=ls[0];selectRegion(first.feature,first);document.querySelectorAll('.country').forEach(n=>n.classList.remove('active'));el.classList.add('active')};list.appendChild(el)});document.getElementById('country-count').textContent=Object.keys(regionByCid).length;document.getElementById('region-count').textContent=regions.length;}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('europe1914-lot4',1);req.onupgradeneeded=()=>req.result.createObjectStore('maps');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function dbGet(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('maps','readonly'),r=tx.objectStore('maps').get('europe');r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})}
 async function dbPut(value){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('maps','readwrite');tx.objectStore('maps').put(value,'europe');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
@@ -112,36 +119,59 @@ document.getElementById('generate-scenario').addEventListener('click',generateSc
 // В обычном режиме игрок наблюдает за решениями ИИ и не управляет государствами.
 const forcedWarDeclarations=[];
 function populateWarSelectors(){
- const ids=Object.keys(regionByCid).sort((a,b)=>countryName(a,sourceCountry[a]).localeCompare(countryName(b,sourceCountry[b]),'ru'));
- const options=ids.map(cid=>({cid,name:countryName(cid,sourceCountry[cid])}));
+ const ids=Object.keys(regionByCid).sort((a,b)=>politicalUnitLabel(a).localeCompare(politicalUnitLabel(b),'ru'));
+ const options=ids.map(cid=>({cid,name:politicalUnitLabel(cid)}));
  for(const id of ['war-attacker','war-defender']){
-  const select=document.getElementById(id);
-  const previous=select.value;
+  const select=document.getElementById(id),previous=select.value;
   select.innerHTML=options.map(x=>'<option value="'+escapeHtml(x.cid)+'">'+escapeHtml(x.name)+' ('+escapeHtml(x.cid)+')</option>').join('');
   if(options.some(x=>x.cid===previous))select.value=previous;
  }
- if(options.length>1&&document.getElementById('war-defender').value===document.getElementById('war-attacker').value)
-  document.getElementById('war-defender').selectedIndex=1;
+ if(options.length>1&&document.getElementById('war-defender').value===document.getElementById('war-attacker').value)document.getElementById('war-defender').selectedIndex=1;
 }
 function renderForcedWars(){
  const out=document.getElementById('war-test-log');
  if(!forcedWarDeclarations.length){out.textContent='Тестовых объявлений пока нет.';return}
- out.innerHTML=forcedWarDeclarations.slice().reverse().map((w,i)=>'<div style="padding:6px 0;border-bottom:1px solid #293a45"><span style="color:var(--gold)">ТЕСТОВОЕ ОБЪЯВЛЕНИЕ #'+(forcedWarDeclarations.length-i)+'</span><br><b>'+escapeHtml(w.attackerName)+'</b> объявляет войну государству <b>'+escapeHtml(w.defenderName)+'</b><br><span style="font-size:10px">Без исторического повода • '+escapeHtml(w.time)+'</span></div>').join('');
+ out.innerHTML=forcedWarDeclarations.slice().reverse().map((w,i)=>{
+  const sides=w.type==='independence'
+   ?'<b>'+escapeHtml(w.attackerName)+'</b> отделяется от <b>'+escapeHtml(w.parentName)+'</b>. Тип конфликта: <b>война за независимость / восстание</b>.'
+   :'<b>'+escapeHtml(w.attackerNames.join(', '))+'</b> вступают в войну против <b>'+escapeHtml(w.defenderNames.join(', '))+'</b>. Все составные части обеих держав автоматически присоединены к своим сторонам.';
+  return '<div style="padding:6px 0;border-bottom:1px solid #293a45"><span style="color:var(--gold)">ТЕСТОВОЕ СОБЫТИЕ #'+(forcedWarDeclarations.length-i)+'</span><br>'+sides+'<br><span style="font-size:10px">'+escapeHtml(w.time)+'</span></div>';
+ }).join('');
 }
-document.getElementById('force-war').addEventListener('click',()=>{
- const attacker=document.getElementById('war-attacker'),defender=document.getElementById('war-defender');
- if(!attacker.value||!defender.value){alert('Сначала загрузите карту с государствами.');return}
- if(attacker.value===defender.value){alert('Нельзя объявить войну самому себе. Даже тестовый режим не настолько безумен.');return}
+function declareTestWar(attackerCid,defenderCid){
+ const attackerParent=stateParent(attackerCid),defenderParent=stateParent(defenderCid);
+ if(attackerParent===defenderParent){
+  const main=stateMainPart(attackerParent);
+  if(attackerCid===main)return {error:'Главная часть государства не может объявить независимость от собственной составной части. Выберите другую, не главную часть.'};
+  const parentName=compositeStates[attackerParent]?.name||countryName(attackerCid,sourceCountry[attackerCid]);
+  const defaultNames={HUN:'Королевство Венгрия',BIH:'Босния и Герцеговина'};
+  const rebelName=defaultNames[attackerCid]||('Независимая '+(ru[attackerCid]||sourceCountry[attackerCid]||attackerCid));
+  const rebelColors={HUN:'#4d8b63',BIH:'#4b78a8'};
+  stateOverrides[attackerCid]={independent:true,name:rebelName,color:rebelColors[attackerCid]||'#8a5d9b'};
+  severedRelations.add(attackerCid+'|'+attackerParent);
+  localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
+  regionByCid[attackerCid]?.forEach(l=>l.setStyle(styleRegion(l.feature)));
+  buildList();populateWarSelectors();
+  forcedWarDeclarations.push({type:'independence',attacker:attackerCid,defender:defenderCid,attackerName:rebelName,parentName,time:new Date().toLocaleString('ru-RU')});
+  renderForcedWars();return {ok:true};
+ }
+ const attackerParts=stateParts(attackerParent),defenderParts=stateParts(defenderParent);
  forcedWarDeclarations.push({
-  attacker:attacker.value,defender:defender.value,
-  attackerName:countryName(attacker.value,sourceCountry[attacker.value]),
-  defenderName:countryName(defender.value,sourceCountry[defender.value]),
+  type:'international',attacker:attackerCid,defender:defenderCid,
+  attackerParts,defenderParts,
+  attackerNames:attackerParts.map(cid=>politicalUnitLabel(cid)),
+  defenderNames:defenderParts.map(cid=>politicalUnitLabel(cid)),
   time:new Date().toLocaleString('ru-RU')
  });
- renderForcedWars();
+ renderForcedWars();return {ok:true};
+}
+document.getElementById('force-war').addEventListener('click',()=>{
+ const attacker=document.getElementById('war-attacker').value,defender=document.getElementById('war-defender').value;
+ if(!attacker||!defender){alert('Сначала загрузите карту с государствами.');return}
+ if(attacker===defender){alert('Нельзя объявить войну самому себе.');return}
+ const result=declareTestWar(attacker,defender);
+ if(result.error)alert(result.error);
 });
-
-
 
 </script>
 </body></html>
