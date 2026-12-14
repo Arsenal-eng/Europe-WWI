@@ -447,7 +447,7 @@ async function processMilitaryWeek(event){
 }
 window.addEventListener('wwi:week',e=>{processMilitaryWeek(e.detail).catch(err=>{console.error(err);updateMilitaryStatus('Ошибка военного расчёта: '+err.message)})});
 window.addEventListener('wwi:time-reset',()=>{
- activeWars=[];battleLog=[];militaryStates={};savedRegionControl={};localStorage.removeItem(MILITARY_STORAGE_KEY);localStorage.removeItem(WAR_STORAGE_KEY);localStorage.removeItem('wwi-battle-log-v1');localStorage.removeItem(CONTROL_STORAGE_KEY);
+ activeWars=[];battleLog=[];forcedWarDeclarations.length=0;militaryStates={};savedRegionControl={};localStorage.removeItem(MILITARY_STORAGE_KEY);localStorage.removeItem(WAR_STORAGE_KEY);localStorage.removeItem('wwi-battle-log-v1');localStorage.removeItem(CONTROL_STORAGE_KEY);
  regionLayers.forEach((l,i)=>{const p=l.feature.properties;p.cid=p._wwiOriginalCid||p.cid});
  regionByCid={};regionLayers.forEach(l=>{const cid=l.feature.properties.cid;if(!regionByCid[cid])regionByCid[cid]=[];regionByCid[cid].push(l);l.setStyle(styleRegion(l.feature))});
  adjacencyGraph=null;initializeMilitaryStates();populateMilitarySelector();buildList();populateWarSelectors();renderMilitaryPanel();renderForcedWars();updateMilitaryStatus('Симуляция сброшена к исходному состоянию.');
