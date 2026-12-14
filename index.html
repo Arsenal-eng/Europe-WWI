@@ -262,7 +262,7 @@ function declareTestWar(attackerCid,defenderCid){
   buildList();populateWarSelectors();
   const loyalistParts=stateParts(attackerParent).filter(cid=>cid!==attackerCid);
   forcedWarDeclarations.push({type:'independence',attacker:attackerCid,defender:defenderCid,attackerName:rebelName,parentName,loyalistParts,loyalistNames:loyalistParts.map(cid=>countryName(cid,sourceCountry[cid])),time:new Date().toLocaleString('ru-RU')});
-  renderForcedWars();return {ok:true};
+  renderForcedWars();startMilitaryWar(forcedWarDeclarations[forcedWarDeclarations.length-1]);return {ok:true};
  }
  const attackerParts=stateParts(attackerParent),defenderParts=stateParts(defenderParent);
  forcedWarDeclarations.push({
@@ -272,7 +272,7 @@ function declareTestWar(attackerCid,defenderCid){
   defenderNames:defenderParts.map(cid=>politicalUnitLabel(cid)),
   time:new Date().toLocaleString('ru-RU')
  });
- renderForcedWars();return {ok:true};
+ renderForcedWars();startMilitaryWar(forcedWarDeclarations[forcedWarDeclarations.length-1]);return {ok:true};
 }
 document.getElementById('force-war').addEventListener('click',()=>{
  const attacker=document.getElementById('war-attacker').value,defender=document.getElementById('war-defender').value;
@@ -420,10 +420,16 @@ function startMilitaryWar(record){
  getMilitaryState(attackerState).startedMobilizing=true;
  getMilitaryState(defenderState).startedMobilizing=true;
  persistMilitary();renderMilitaryPanel();
- buildAdjacencyGraph().then(()=>{updateMilitaryStatus('География фронтов подготовлена.');}).catch(e=>updateMilitaryStatus('Ошибка построения фронта: '+e.message));
+ buildAdjacencyGraph().then(graph=>{
+  const edges=currentFrontEdges(war,graph);
+  if(edges.length){
+   const edge=edges[Math.floor(Math.random()*edges.length)];
+   const result=runBattle(war,edge);
+   if(result){persistMilitary();refreshPoliticalMap();renderMilitaryPanel();updateMilitaryStatus('Война началась: найдено '+edges.length+' приграничных участков. Первое сражение уже произошло.')}
+   else updateMilitaryStatus('Фронт найден ('+edges.length+' участков), но армии ещё не имеют достаточной численности.');
+  }else updateMilitaryStatus('Война объявлена, но общей сухопутной границы нет. Для морских театров нужен отдельный флот.');
+ }).catch(e=>updateMilitaryStatus('Ошибка построения фронта: '+e.message));
 }
-const originalDeclareTestWar=declareTestWar;
-declareTestWar=function(a,d){const before=forcedWarDeclarations.length;const result=originalDeclareTestWar(a,d);if(result?.ok&&forcedWarDeclarations.length>before)startMilitaryWar(forcedWarDeclarations[forcedWarDeclarations.length-1]);return result};
 function updateMilitaryStatus(message){const el=document.getElementById('military-status');if(el)el.textContent=message}
 function mobilizeOneWeek(key){
  const s=getMilitaryState(key);if(!s.startedMobilizing)return 0;
@@ -480,7 +486,7 @@ async function processMilitaryWeek(event){
   war.weeks++;
   sideMilitaryKeys(war,'attacker').forEach(mobilizeOneWeek);sideMilitaryKeys(war,'defender').forEach(mobilizeOneWeek);
   const edges=currentFrontEdges(war,graph);
-  if(!edges.length){war.status='ended';war.result='Нет соприкасающихся сухопутных регионов или фронт исчез';battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text:'Война «'+war.name+'» остановлена: сухопутный фронт отсутствует.'});continue}
+  if(!edges.length){war.lastFrontCheck='Нет общей сухопутной границы';continue}
   const battles=Math.min(5,Math.max(1,Math.floor(Math.min(sideArmyTotal(war,'attacker'),sideArmyTotal(war,'defender'))/500)+1));
   for(let n=0;n<battles;n++){
    const live=currentFrontEdges(war,graph);if(!live.length)break;
@@ -490,7 +496,9 @@ async function processMilitaryWeek(event){
   if(!currentFrontEdges(war,graph).length){war.status='ended';war.result='Фронт ликвидирован';}
  }
  persistMilitary();refreshPoliticalMap();renderMilitaryPanel();
- updateMilitaryStatus('Неделя обработана. Активных войн: '+activeWars.filter(w=>w.status==='active').length+'.');
+ const active=activeWars.filter(w=>w.status==='active').length;
+ const noFront=activeWars.filter(w=>w.status==='active'&&w.lastFrontCheck).length;
+ updateMilitaryStatus('Неделя обработана. Активных войн: '+active+'. Без сухопутной границы: '+noFront+'.');
 }
 // Движок событий: шанс задаётся на всё окно ±30 дней от исторической даты.
 // Историческое дерево v2. Проценты относятся ко всему заданному окну, а не к каждому игровому дню.
