@@ -503,7 +503,19 @@ function eventFindCid(candidates){for(const cid of candidates){if(compositeState
 function eventHas(...candidates){return candidates.some(cid=>compositeStates[cid]?stateParts(cid).length>0:!!eventFindCid([cid]))}
 function eventStillOwns(cid){return (regionByCid[cid]||[]).some(l=>l.feature.properties.cid===cid)}
 function eventStartWar(a,b,name){const ac=typeof a==='string'&&compositeStates[a]?stateMainPart(a):(typeof a==='string'&&regionByCid[a]?a:eventFindCid([a])),bc=typeof b==='string'&&compositeStates[b]?stateMainPart(b):(typeof b==='string'&&regionByCid[b]?b:eventFindCid([b]));if(!ac||!bc||stateParent(ac)===stateParent(bc))return;const ap=stateParent(ac),bp=stateParent(bc);if(activeWars.some(w=>w.status==='active'&&((w.attackerState===ap&&w.defenderState===bp)||(w.attackerState===bp&&w.defenderState===ap))))return;const rec={type:'international',attacker:ac,defender:bc,attackerParts:stateParts(ap),defenderParts:stateParts(bp)};startMilitaryWar(rec);if(activeWars.length)activeWars[activeWars.length-1].name=name||activeWars[activeWars.length-1].name}
-function eventJoinSide(cid,side){const actual=typeof cid==='string'&&regionByCid[cid]?cid:eventFindCid([cid]);if(!actual)return;const w=activeWars.find(x=>x.status==='active');if(w){const list=side==='central'?w.attackerCids:w.defenderCids;if(!list.includes(actual))list.push(actual);getMilitaryState(militaryStateKey(actual)).startedMobilizing=true;persistMilitary();refreshPoliticalMap();return}const enemy=eventFindCid(side==='central'?['FRA','GBR']:['DEU']);if(!enemy)return;eventStartWar(side==='central'?eventFindCid(['DEU']):enemy,side==='central'?enemy:eventFindCid(['DEU']),'Вступление государства в '+(side==='central'?'Центральные державы':'Антанту'));const nw=activeWars.find(x=>x.status==='active');if(nw){const list=side==='central'?nw.attackerCids:nw.defenderCids;if(!list.includes(actual))list.push(actual);persistMilitary();refreshPoliticalMap()}}
+function eventJoinSide(cid,side){
+ const actual=typeof cid==='string'&&regionByCid[cid]?cid:eventFindCid([cid]);if(!actual)return;
+ const central=['DEU','AUT','HUN','BIH','TUR','BGR'],entente=['FRA','GBR','RUS','SRB','BEL','ITA','ROU','GRC','PRT'];
+ let targetList=null;
+ for(const w of activeWars.filter(x=>x.status==='active')){
+  if(side==='central'){if(w.attackerCids.some(x=>central.includes(x)))targetList=w.attackerCids;else if(w.defenderCids.some(x=>central.includes(x)))targetList=w.defenderCids;}
+  else{if(w.attackerCids.some(x=>entente.includes(x)))targetList=w.attackerCids;else if(w.defenderCids.some(x=>entente.includes(x)))targetList=w.defenderCids;}
+  if(targetList)break;
+ }
+ if(!targetList){const de=eventFindCid(['DEU']),fr=eventFindCid(['FRA']);if(!de||!fr)return;eventStartWar(de,fr,'Война Центральных держав против Антанты');const nw=activeWars.find(x=>x.status==='active'&&((x.attackerCids.includes(de)&&x.defenderCids.includes(fr))||(x.attackerCids.includes(fr)&&x.defenderCids.includes(de))));if(nw)targetList=side==='central'?(nw.attackerCids.includes(de)?nw.attackerCids:nw.defenderCids):(nw.attackerCids.includes(fr)?nw.attackerCids:nw.defenderCids);}
+ if(targetList&&!targetList.includes(actual))targetList.push(actual);
+ getMilitaryState(militaryStateKey(actual)).startedMobilizing=true;persistMilitary();refreshPoliticalMap()
+}
 function eventIndependence(cid,name,flag){if(!regionByCid[cid]||stateOverrides[cid]?.independent)return;const parent=stateParent(cid);if(!compositeStates[parent]){eventState.flags[flag]=true;return}const loyal=stateParts(parent).filter(x=>x!==cid);stateOverrides[cid]={independent:true,name,color:'#8a5d9b'};localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));eventState.flags[flag]=true;regionByCid[cid].forEach(l=>l.setStyle(styleRegion(l.feature)));buildList();populateWarSelectors();refreshPoliticalMap();if(loyal.length)startMilitaryWar({type:'independence',attacker:cid,loyalistParts:loyal})}
 function persistEvents(){localStorage.setItem('wwi-event-state-v1',JSON.stringify(eventState))}
 function executeHistoricalEvent(event,date){
