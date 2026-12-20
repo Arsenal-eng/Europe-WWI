@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EUROPE 1914 — WWI Scenario Generator</title>
+<title>EUROPE 1914 — WWI Observer Simulation</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
@@ -15,11 +15,11 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
 </style>
 </head>
 <body>
-<header><div><div class="brand">EUROPE 1914</div><div class="sub">WWI OBSERVER SIMULATION • ALTERNATE HISTORY</div></div><div class="topright"><span>СЦЕНАРИЙ: ПЕРЕД ВОЙНОЙ</span><span class="date" id="game-date">1 ЯНВАРЯ 1914</span><button id="clock-toggle" class="clock-button" type="button">Пауза</button><button id="clock-speed" class="clock-button" type="button" aria-pressed="false">Ускорить ×10</button><button id="clock-reset" class="clock-button" type="button" title="Вернуть время к 1 января 1914">Сброс</button><button id="clock-total-reset" class="clock-button" type="button" title="Удалить все сохранённые данные симуляции и импортированную карту">Тотальный сброс</button></div></header>
+<header><div><div class="brand">EUROPE 1914</div><div class="sub">WWI OBSERVER SIMULATION • ALTERNATE HISTORY</div></div><div class="topright"><span>РЕЖИМ: НАБЛЮДЕНИЕ</span><span class="date" id="game-date">1 ЯНВАРЯ 1914</span><button id="clock-toggle" class="clock-button" type="button">Пауза</button><button id="clock-speed" class="clock-button" type="button" aria-pressed="false">Ускорить ×10</button><button id="clock-reset" class="clock-button" type="button" title="Вернуть время к 1 января 1914">Сброс</button><button id="clock-total-reset" class="clock-button" type="button" title="Удалить все сохранённые данные симуляции и импортированную карту">Тотальный сброс</button></div></header>
 <main><div style="position:relative;min-width:0"><div id="map"></div><div id="loading">Загрузка региональной карты LOT4…</div><input id="map-file-input" type="file" accept=".map,.zip,application/zip" hidden></div>
 <aside>
  <div class="section"><div class="eyebrow">Выбранная территория</div><span class="flag" id="flag">🌍</span><h1 id="name">Европа, 1914</h1><div class="muted" id="owner">Выберите регион на карте</div><div class="stats"><div class="stat"><b id="region-count">—</b><small>Регионов</small></div><div class="stat"><b id="country-count">—</b><small>Образований</small></div></div></div>
- <div class="section" id="scenario-section"><div class="eyebrow">Генератор альтернативной истории</div><h2 style="margin-top:5px">Сценарий Великой войны</h2><div class="muted" style="font:11px Arial;margin-bottom:9px">Наблюдайте, как государства самостоятельно меняют ход истории. Генератор задаёт альтернативные стартовые условия для симуляции.</div><label style="display:block;font:11px Arial;color:var(--muted);margin-bottom:5px" for="event-count">Количество крупных развилок</label><select id="event-count" class="search" style="margin-bottom:8px"><option value="3">3 события · короткий сценарий</option><option value="5" selected>5 событий · стандартный</option><option value="7">7 событий · насыщенный</option><option value="9">9 событий · хаос в Европе</option></select><button id="generate-scenario" class="policy-button" style="width:100%;text-align:center;background:#394a43;border-color:#8b9b75;font-weight:bold">Сгенерировать сценарий</button><div id="scenario-output" style="margin-top:10px"><div class="muted" style="font:11px Arial">Нажми кнопку, чтобы определить, каким образом Европа свернёт с исторического пути.</div></div></div><div class="section" id="war-test-section"><div class="eyebrow">Инструмент тестирования</div><h2 style="margin-top:5px">Принудительное объявление войны</h2><div class="muted" style="font:11px Arial;margin-bottom:8px">Выберите любые две стороны. Восстание части Австро-Венгрии или Российской империи против другой части считается войной за независимость. В международной войне все неотделившиеся части каждой державы автоматически вступают на стороне своего государства.</div><label for="war-attacker" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-инициатор</label><select id="war-attacker" class="search"></select><label for="war-defender" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-цель</label><select id="war-defender" class="search"></select><button id="force-war" class="policy-button" style="width:100%;text-align:center;background:#593b35;border-color:#a66b5b;font-weight:bold">Объявить войну (тест)</button><div id="war-test-log" style="margin-top:9px;font:11px/1.45 Arial;color:var(--muted)">Тестовых объявлений пока нет.</div></div>
+ <div class="section" id="war-test-section"><div class="eyebrow">Инструмент тестирования</div><h2 style="margin-top:5px">Принудительное объявление войны</h2><div class="muted" style="font:11px Arial;margin-bottom:8px">Выберите любые две стороны. Восстание части Австро-Венгрии или Российской империи против другой части считается войной за независимость. В международной войне все неотделившиеся части каждой державы автоматически вступают на стороне своего государства.</div><label for="war-attacker" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-инициатор</label><select id="war-attacker" class="search"></select><label for="war-defender" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-цель</label><select id="war-defender" class="search"></select><button id="force-war" class="policy-button" style="width:100%;text-align:center;background:#593b35;border-color:#a66b5b;font-weight:bold">Объявить войну (тест)</button><div id="war-test-log" style="margin-top:9px;font:11px/1.45 Arial;color:var(--muted)">Тестовых объявлений пока нет.</div></div>
  <div class="section" id="military-section">
   <div class="eyebrow">Военная симуляция</div><h2 style="margin-top:5px">Мобилизация и потери</h2>
   <div class="muted" style="font:10px/1.4 Arial;margin-bottom:8px">Максимум мобилизации — ориентировочная общая ёмкость людских ресурсов (тыс. человек). Фактическая армия растёт постепенно, каждую игровую неделю.</div>
@@ -172,75 +172,8 @@ const scenarioEvents=[
 {id:'balkan-crisis',cat:'Балканы',title:'Балканский кризис разгорается раньше срока',desc:'Австро-Венгрия предъявляет Сербии жёсткий ультиматум. Россия начинает частичную мобилизацию, а европейские столицы пытаются удержать конфликт локальным.',weight:8,tags:['balkans','tension'],year:'Весна 1914'},
 {id:'sarajevo-survives',cat:'Балканы',title:'Покушение в Сараеве проваливается',desc:'Франц Фердинанд остаётся жив. Вена теряет повод для немедленного удара по Сербии, но национальный кризис в империи никуда не исчезает.',weight:7,tags:['balkans','no-july-war'],year:'Июнь 1914'},
 {id:'serbia-bulgaria',cat:'Балканы',title:'Сербия и Болгария сближаются',desc:'Белград и София заключают соглашение о взаимной поддержке. Балканский баланс сил меняется, а Австро-Венгрия опасается усиления славянского блока.',weight:6,tags:['balkans','alliance-shift'],year:'Лето 1914'},
-{id:'italy-central',cat:'Дипломатия',title:'Италия подтверждает союз с Центральными державами',desc:'Рим обещает Берлину и Вене военную поддержку при общеевропейской войне. Франции приходится учитывать угрозу на Альпийской границе.',weight:4,tags:['italy-central','alliance-shift'],year:'1914'},
-{id:'italy-neutral',cat:'Дипломатия',title:'Италия объявляет вооружённый нейтралитет',desc:'Рим отказывается автоматически поддерживать Вену. Адриатика становится зоной дипломатического торга, а Австро-Венгрия вынуждена держать силы на юге.',weight:8,tags:['italy-neutral','alliance-shift'],year:'1914'},
-{id:'british-neutral',cat:'Дипломатия',title:'Британия сохраняет нейтралитет',desc:'Кабинет Асквита не получает согласия на вступление в континентальную войну. Германия получает шанс на западном фронте, но британский флот остаётся фактором давления.',weight:4,tags:['britain-neutral','alliance-shift'],year:'Август 1914'},
-{id:'british-entry',cat:'Дипломатия',title:'Британия вступает в войну немедленно',desc:'Нарушение нейтралитета Бельгии вызывает быстрое решение Лондона. Германская стратегия сталкивается с блокадой и дополнительным фронтом.',weight:8,tags:['britain-war','alliance-shift'],year:'Август 1914'},
-{id:'russian-reforms',cat:'Россия',title:'Российская империя ускоряет военные реформы',desc:'Правительство расширяет железнодорожные перевозки, снабжение и артиллерийское производство. Мобилизация становится быстрее, хотя бюджет испытывает серьёзную нагрузку.',weight:7,tags:['russia-strong'],year:'1914–1915'},
-{id:'russian-crisis',cat:'Россия',title:'В России обостряется внутренний кризис',desc:'Забастовки, перебои снабжения и конфликт правительства с Думой ослабляют устойчивость империи ещё до затяжной войны.',weight:6,tags:['russia-weak'],year:'1914–1915'},
-{id:'ottoman-central',cat:'Османская империя',title:'Османская империя вступает на стороне Центральных держав',desc:'Константинополь закрывает проливы для Антанты и открывает Кавказский и ближневосточный театры войны.',weight:7,tags:['ottoman-war','alliance-shift'],year:'Осень 1914'},
-{id:'ottoman-neutral',cat:'Османская империя',title:'Османская империя остаётся нейтральной',desc:'Правительство удерживает страну от вступления в войну. Проливы остаются предметом международного давления, но Кавказский фронт не открывается.',weight:6,tags:['ottoman-neutral','alliance-shift'],year:'1914'},
-{id:'japan-entry',cat:'Восточная Азия',title:'Япония расширяет участие в войне',desc:'Токио использует европейскую занятость, чтобы усилить позиции в Восточной Азии и на Тихом океане. Германия рискует потерять дальневосточные владения.',weight:7,tags:['japan-war'],year:'1914'},
-{id:'us-early',cat:'Америка',title:'США раньше отходят от нейтралитета',desc:'Морские инциденты и экономические связи усиливают давление на Вашингтон. Американская помощь Антанте становится масштабнее уже на раннем этапе.',weight:4,tags:['us-war'],year:'1915'},
-{id:'us-neutral',cat:'Америка',title:'США придерживаются строгого нейтралитета',desc:'Вашингтон ограничивает политическое вовлечение и не спешит превращать экономическую поддержку в прямое участие в войне.',weight:7,tags:['us-neutral'],year:'1915–1917'},
-{id:'western-offensive',cat:'Военные планы',title:'Германия меняет план кампании на Западе',desc:'Берлин отказывается от части первоначальных оперативных допущений и концентрируется на более ограниченной кампании против Франции.',weight:6,tags:['west-war'],year:'1914'},
-{id:'belgium-resists',cat:'Военные планы',title:'Бельгия оказывает более длительное сопротивление',desc:'Оборона бельгийских укреплений задерживает германское наступление и даёт Франции дополнительное время для перегруппировки.',weight:7,tags:['belgium','west-war'],year:'Август 1914'},
-{id:'naval-race',cat:'Военные планы',title:'Морская гонка вооружений выходит из-под контроля',desc:'Новые кораблестроительные программы усиливают напряжение между Лондоном и Берлином. Флот становится центральным элементом предвоенного планирования.',weight:7,tags:['naval'],year:'1914–1915'},
-{id:'submarine-restraint',cat:'Военные планы',title:'Германия ограничивает подводную войну',desc:'Берлин избегает неограниченных атак на торговое судоходство, снижая риск прямого конфликта с нейтральными державами.',weight:6,tags:['submarine-restraint'],year:'1915'},
-{id:'submarine-unrestricted',cat:'Военные планы',title:'Германия начинает неограниченную подводную войну',desc:'Подводная кампания наносит ущерб торговле Антанты, но резко повышает вероятность столкновения с США.',weight:6,tags:['submarine-unrestricted'],year:'1915–1917'},
-{id:'austria-federal',cat:'Австро-Венгрия',title:'Вена объявляет федерализацию империи',desc:'Национальностям обещают расширенное самоуправление. Это снижает внутреннее напряжение, но вызывает сопротивление части венгерской элиты.',weight:5,tags:['austria-reform'],year:'1914–1915'},
-{id:'austria-crisis',cat:'Австро-Венгрия',title:'Национальный кризис парализует Австро-Венгрию',desc:'Споры между Веной, Будапештом и национальными движениями мешают мобилизации и подрывают единство командования.',weight:6,tags:['austria-crisis'],year:'1914–1915'},
-{id:'french-offensive',cat:'Западный фронт',title:'Франция делает ставку на раннее наступление',desc:'Французское командование пытается перехватить инициативу в Эльзасе и Лотарингии. Риск великих потерь возрастает.',weight:6,tags:['west-war','france-offensive'],year:'1914'},
-{id:'eastern-breakthrough',cat:'Восточный фронт',title:'Россия добивается раннего оперативного успеха',desc:'Лучшее взаимодействие армий и снабжения позволяет России добиться локального прорыва в Восточной Пруссии или Галиции.',weight:5,tags:['east-war','russia-strong'],year:'1914'},
-{id:'revolution-early',cat:'Внутренний кризис',title:'Революционный кризис в России наступает раньше',desc:'Военные неудачи и экономические трудности перерастают в политический кризис. Продолжение войны становится вопросом выживания режима.',weight:3,tags:['russia-weak','revolution'],year:'1915–1916'},
-{id:'peace-talks',cat:'Дипломатия',title:'Нейтральные державы пытаются организовать мирную конференцию',desc:'Посредники предлагают переговоры до полного истощения сторон. Военные цели участников пока слишком различаются для гарантированного успеха.',weight:5,tags:['peace-talks'],year:'1915–1916'}
-];
-function weightedPick(items){const total=items.reduce((s,x)=>s+x.weight,0);let n=Math.random()*total;for(const x of items){n-=x.weight;if(n<=0)return x}return items[items.length-1]}
-function generateScenario(){
- const count=Number(document.getElementById('event-count').value)||5,chosen=[],usedCats=new Set(),blocked=new Set();
- const priority=['Балканы','Дипломатия','Россия','Османская империя','Военные планы','Австро-Венгрия','Западный фронт','Америка','Восточная Азия','Внутренний кризис'];
- for(let i=0;i<count;i++){
-  let pool=scenarioEvents.filter(e=>!chosen.some(x=>x.id===e.id)&&!e.tags.some(t=>blocked.has(t))&&!(e.tags.includes('no-july-war')&&chosen.some(x=>x.id==='balkan-crisis'))&&!(e.id==='balkan-crisis'&&chosen.some(x=>x.id==='sarajevo-survives')));
-  if(!pool.length)break;
-  const preferred=priority.filter(c=>!usedCats.has(c));
-  const fresh=pool.filter(e=>preferred.includes(e.cat));
-  if(fresh.length&&Math.random()<.78)pool=fresh;
-  const event=weightedPick(pool);chosen.push(event);usedCats.add(event.cat);
-  const exclusions={
-   'italy-central':['italy-neutral'],'italy-neutral':['italy-central'],
-   'britain-neutral':['britain-war'],'britain-war':['britain-neutral'],
-   'ottoman-war':['ottoman-neutral'],'ottoman-neutral':['ottoman-war'],
-   'us-war':['us-neutral'],'us-neutral':['us-war'],
-   'submarine-restraint':['submarine-unrestricted'],'submarine-unrestricted':['submarine-restraint'],
-   'russia-strong':['russia-weak'],'russia-weak':['russia-strong'],
-   'austria-reform':['austria-crisis'],'austria-crisis':['austria-reform']
-  };
-  (event.tags||[]).forEach(t=>(exclusions[t]||[]).forEach(x=>blocked.add(x)));
- }
- const output=document.getElementById('scenario-output');
- output.innerHTML='<div style="font:10px Arial;letter-spacing:1.5px;color:var(--gold);margin:10px 0 7px">СГЕНЕРИРОВАННАЯ ХРОНИКА • '+chosen.length+' РАЗВИЛОК</div>'+chosen.map((e,i)=>'<div style="border-left:2px solid #9a8151;padding:2px 0 9px 10px;margin:0 0 7px 2px"><div style="font:10px Arial;color:var(--gold)">'+(i+1)+'. '+escapeHtml(e.year)+' · '+escapeHtml(e.cat)+'</div><div style="font:bold 13px Georgia;margin:3px 0">'+escapeHtml(e.title)+'</div><div style="font:11px/1.45 Arial;color:var(--muted)">'+escapeHtml(e.desc)+'</div></div>').join('')+'<div style="font:10px Arial;color:var(--muted);margin-top:8px">Сценарий генерируется случайно; это альтернативные допущения, а не утверждения о реальной истории.</div>';
-}
-
-document.getElementById('generate-scenario').addEventListener('click',generateScenario);
-
-// Ручное объявление войны существует только как тестовый инструмент.
-// В обычном режиме игрок наблюдает за решениями ИИ и не управляет государствами.
-const forcedWarDeclarations=[];
-function populateWarSelectors(){
- const ids=Object.keys(regionByCid).sort((a,b)=>politicalUnitLabel(a).localeCompare(politicalUnitLabel(b),'ru'));
- const options=ids.map(cid=>({cid,name:politicalUnitLabel(cid)}));
- for(const id of ['war-attacker','war-defender']){
-  const select=document.getElementById(id),previous=select.value;
-  select.innerHTML=options.map(x=>'<option value="'+escapeHtml(x.cid)+'">'+escapeHtml(x.name)+' ('+escapeHtml(x.cid)+')</option>').join('');
-  if(options.some(x=>x.cid===previous))select.value=previous;
- }
- if(options.length>1&&document.getElementById('war-defender').value===document.getElementById('war-attacker').value)document.getElementById('war-defender').selectedIndex=1;
-}
-function renderForcedWars(){
- const out=document.getElementById('war-test-log');
- if(!forcedWarDeclarations.length){out.textContent='Тестовых объявлений пока нет.';return}
- out.innerHTML=forcedWarDeclarations.slice().reverse().map((w,i)=>{
-  const sides=w.type==='independence'
+{id:'italy-central',cat:'Дипломатия',title:'Италия подтверждает союз с Центральными державами',desc:'Рим обещает Берлину и Вене военную поддержку при общеевропейской войне. Франции приходится учитывать угрозу на Альпийской границе.',weight:4,tags:['italy// Текстовый генератор сценариев удалён; исторические события управляют симуляцией.
+ides=w.type==='independence'
    ?'<b>'+escapeHtml(w.attackerName)+'</b> отделяется от <b>'+escapeHtml(w.parentName)+'</b>. Тип конфликта: <b>война за независимость / восстание</b>. На стороне прежнего государства остаются: '+escapeHtml((w.loyalistNames||[]).join(', '))+'.'
    :'<b>'+escapeHtml(w.attackerNames.join(', '))+'</b> вступают в войну против <b>'+escapeHtml(w.defenderNames.join(', '))+'</b>. Все составные части обеих держав автоматически присоединены к своим сторонам.';
   return '<div style="padding:6px 0;border-bottom:1px solid #293a45"><span style="color:var(--gold)">ТЕСТОВОЕ СОБЫТИЕ #'+(forcedWarDeclarations.length-i)+'</span><br>'+sides+'<br><span style="font-size:10px">'+escapeHtml(w.time)+'</span></div>';
