@@ -168,12 +168,27 @@ renderGameClock();
 requestAnimationFrame(gameClockFrame);
 
 // Генератор альтернативных сценариев: события отобраны с учётом взаимной совместимости.
-const scenarioEvents=[
-{id:'balkan-crisis',cat:'Балканы',title:'Балканский кризис разгорается раньше срока',desc:'Австро-Венгрия предъявляет Сербии жёсткий ультиматум. Россия начинает частичную мобилизацию, а европейские столицы пытаются удержать конфликт локальным.',weight:8,tags:['balkans','tension'],year:'Весна 1914'},
-{id:'sarajevo-survives',cat:'Балканы',title:'Покушение в Сараеве проваливается',desc:'Франц Фердинанд остаётся жив. Вена теряет повод для немедленного удара по Сербии, но национальный кризис в империи никуда не исчезает.',weight:7,tags:['balkans','no-july-war'],year:'Июнь 1914'},
-{id:'serbia-bulgaria',cat:'Балканы',title:'Сербия и Болгария сближаются',desc:'Белград и София заключают соглашение о взаимной поддержке. Балканский баланс сил меняется, а Австро-Венгрия опасается усиления славянского блока.',weight:6,tags:['balkans','alliance-shift'],year:'Лето 1914'},
-{id:'italy-central',cat:'Дипломатия',title:'Италия подтверждает союз с Центральными державами',desc:'Рим обещает Берлину и Вене военную поддержку при общеевропейской войне. Франции приходится учитывать угрозу на Альпийской границе.',weight:4,tags:['italy// Текстовый генератор сценариев удалён; исторические события управляют симуляцией.
-ides=w.type==='independence'
+// Текстовый генератор сценариев удалён; исторические события управляют симуляцией.
+
+
+// Ручное объявление войны существует только как тестовый инструмент.
+// В обычном режиме игрок наблюдает за решениями ИИ и не управляет государствами.
+const forcedWarDeclarations=[];
+function populateWarSelectors(){
+ const ids=Object.keys(regionByCid).sort((a,b)=>politicalUnitLabel(a).localeCompare(politicalUnitLabel(b),'ru'));
+ const options=ids.map(cid=>({cid,name:politicalUnitLabel(cid)}));
+ for(const id of ['war-attacker','war-defender']){
+  const select=document.getElementById(id),previous=select.value;
+  select.innerHTML=options.map(x=>'<option value="'+escapeHtml(x.cid)+'">'+escapeHtml(x.name)+' ('+escapeHtml(x.cid)+')</option>').join('');
+  if(options.some(x=>x.cid===previous))select.value=previous;
+ }
+ if(options.length>1&&document.getElementById('war-defender').value===document.getElementById('war-attacker').value)document.getElementById('war-defender').selectedIndex=1;
+}
+function renderForcedWars(){
+ const out=document.getElementById('war-test-log');
+ if(!forcedWarDeclarations.length){out.textContent='Тестовых объявлений пока нет.';return}
+ out.innerHTML=forcedWarDeclarations.slice().reverse().map((w,i)=>{
+  const sides=w.type==='independence'
    ?'<b>'+escapeHtml(w.attackerName)+'</b> отделяется от <b>'+escapeHtml(w.parentName)+'</b>. Тип конфликта: <b>война за независимость / восстание</b>. На стороне прежнего государства остаются: '+escapeHtml((w.loyalistNames||[]).join(', '))+'.'
    :'<b>'+escapeHtml(w.attackerNames.join(', '))+'</b> вступают в войну против <b>'+escapeHtml(w.defenderNames.join(', '))+'</b>. Все составные части обеих держав автоматически присоединены к своим сторонам.';
   return '<div style="padding:6px 0;border-bottom:1px solid #293a45"><span style="color:var(--gold)">ТЕСТОВОЕ СОБЫТИЕ #'+(forcedWarDeclarations.length-i)+'</span><br>'+sides+'<br><span style="font-size:10px">'+escapeHtml(w.time)+'</span></div>';
