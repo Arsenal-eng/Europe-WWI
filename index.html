@@ -543,6 +543,12 @@ function eventCreateYugoslavPartition(){
  eventState.flags['horvaslovenia_formed']=true;
  buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();
 }
+const savedEventState=readLocalJSON('wwi-event-state-v1',{});
+let eventState={
+ resolved:savedEventState.resolved&&typeof savedEventState.resolved==='object'?savedEventState.resolved:{},
+ flags:savedEventState.flags&&typeof savedEventState.flags==='object'?savedEventState.flags:{},
+ history:Array.isArray(savedEventState.history)?savedEventState.history:[]
+};
 function persistEvents(){localStorage.setItem('wwi-event-state-v1',JSON.stringify(eventState))}
 function executeHistoricalEvent(event,date){
  let chosen=null;if(event.outcomes?.length){const roll=Math.random();let cumulative=0;chosen=event.outcomes.find(o=>(cumulative+=o.weight)>roll)||event.outcomes[event.outcomes.length-1];}
