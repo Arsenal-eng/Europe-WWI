@@ -601,24 +601,38 @@ function applySideLoss(war,side,loss){
  const keys=sideMilitaryKeys(war,side),total=keys.reduce((n,k)=>n+getMilitaryState(k).fielded,0);let left=loss;
  keys.forEach((key,i)=>{const s=getMilitaryState(key),part=i===keys.length-1?left:Math.min(s.fielded,Math.round(loss*(total?s.fielded/total:0))),actual=Math.min(s.fielded,part);s.fielded-=actual;s.casualties+=actual;left-=actual});
 }
-// Штабная анимация: стрелка постепенно выводится карандашом, затем стирается ластиком.
+// Штабная анимация: крупная стрелка рисуется карандашом, затем ластик стирает её по-настоящему.
 const battleAnimationLayer=L.layerGroup().addTo(map);
-function animateBattleArrow(fromLayer,toLayer){
+function battleUnitIcon(war,side){
+ const keys=sideMilitaryKeys(war,side),modern=keys.reduce((v,k)=>Math.max(v,Number(getMilitaryState(k).modernization)||0),0);
+ const year=Number(currentGameDate()?.getFullYear?.()||1914);
+ const armored=year>=1916&&modern>=.72;
+ return armored?'🛡️':'🚶';
+}
+function animateBattleArrow(fromLayer,toLayer,war,side,engaged){
  try{
   const a=fromLayer.getBounds().getCenter(),b=toLayer.getBounds().getCenter();
-  const line=L.polyline([a,b],{color:'#e7c77b',weight:4,opacity:.95,dashArray:'1 1000',lineCap:'round'}).addTo(battleAnimationLayer);
-  const pencil=L.marker(a,{interactive:false,icon:L.divIcon({className:' штаб-pencil',html:'✏️',iconSize:[25,25],iconAnchor:[4,20]})}).addTo(battleAnimationLayer);
-  const plane=L.marker(a,{interactive:false,icon:L.divIcon({className:' штаб-plane',html:'✈️',iconSize:[25,25],iconAnchor:[12,12]})}).addTo(battleAnimationLayer);
-  const start=performance.now(),duration=1250;
+  const points=Array.from({length:31},(_,i)=>[a.lat+(b.lat-a.lat)*i/30,a.lng+(b.lng-a.lng)*i/30]);
+  const fullLine=L.polyline(points,{color:'#17130d',weight:15,opacity:.88,lineCap:'round'}).addTo(battleAnimationLayer);
+  const arrow=L.polygon([[b.lat+.13,b.lng-.13],[b.lat-.13,b.lng-.13],[b.lat,b.lng+.20]],{color:'#17130d',weight:3,fillColor:'#e4b84e',fillOpacity:1}).addTo(battleAnimationLayer);
+  const pencil=L.marker(a,{interactive:false,zIndexOffset:3000,icon:L.divIcon({className:'',html:'<div style="font-size:38px;filter:drop-shadow(2px 3px 2px #000)">✏️</div>',iconSize:[44,44],iconAnchor:[8,35]})}).addTo(battleAnimationLayer);
+  const unit=L.marker(a,{interactive:false,zIndexOffset:2500,icon:L.divIcon({className:'',html:'<div style="font-size:34px;text-shadow:0 2px 4px #000">'+battleUnitIcon(war,side)+'</div>',iconSize:[42,42],iconAnchor:[21,21]})}).addTo(battleAnimationLayer);
+  const number=L.marker([a.lat+(b.lat-a.lat)*.5,a.lng+(b.lng-a.lng)*.5],{interactive:false,zIndexOffset:3500,icon:L.divIcon({className:'',html:'<div style="font:bold 25px Arial;color:white;background:#9c2525;border:3px solid #fff;padding:5px 9px;border-radius:8px;white-space:nowrap;text-shadow:1px 2px 2px #000;box-shadow:0 2px 8px #000">⚔ '+Math.round(engaged).toLocaleString('ru-RU')+'</div>',iconSize:[120,48],iconAnchor:[60,24]})}).addTo(battleAnimationLayer);
+  const lerp=t=>[a.lat+(b.lat-a.lat)*t,a.lng+(b.lng-a.lng)*t];
+  const started=performance.now(),drawDuration=1700,eraseDuration=1500;
   function frame(now){
-   const t=Math.min(1,(now-start)/duration),lat=a.lat+(b.lat-a.lat)*t,lng=a.lng+(b.lng-a.lng)*t;
-   line.setStyle({dashArray:Math.max(1,Math.round(1000*(1-t)))+' 1000'});
-   pencil.setLatLng([lat,lng]);plane.setLatLng([a.lat+(b.lat-a.lat)*Math.max(0,t-.16),a.lng+(b.lng-a.lng)*Math.max(0,t-.16)]);
-   if(t<1)requestAnimationFrame(frame);
-   else{
-    pencil.setIcon(L.divIcon({className:' штаб-eraser',html:'🧽',iconSize:[25,25],iconAnchor:[4,20]}));
-    setTimeout(()=>{battleAnimationLayer.removeLayer(line);battleAnimationLayer.removeLayer(pencil);battleAnimationLayer.removeLayer(plane)},850);
+   const elapsed=now-started;
+   if(elapsed<drawDuration){
+    const t=Math.min(1,elapsed/drawDuration),idx=Math.max(2,Math.floor(t*(points.length-1)));
+    fullLine.setLatLngs(points.slice(0,idx+1));pencil.setLatLng(lerp(t));unit.setLatLng(lerp(Math.max(0,t-.12)));
+    requestAnimationFrame(frame);return;
    }
+   const erase=Math.min(1,(elapsed-drawDuration)/eraseDuration),idx=Math.min(points.length-2,Math.floor(erase*(points.length-1)));
+   // Ластик проходит вдоль маршрута; уже пройденная часть линии удаляется из геометрии.
+   fullLine.setLatLngs(points.slice(idx+1));pencil.setLatLng(lerp(erase));pencil.setIcon(L.divIcon({className:'',html:'<div style="font-size:39px;filter:drop-shadow(2px 3px 2px #000)">🧽</div>',iconSize:[44,44],iconAnchor:[8,35]}));
+   unit.setLatLng(lerp(Math.min(1,erase+.12)));
+   if(erase<1){requestAnimationFrame(frame);return;}
+   [fullLine,arrow,pencil,unit,number].forEach(layer=>battleAnimationLayer.removeLayer(layer));
   }
   requestAnimationFrame(frame);
  }catch(error){console.warn('Battle animation skipped',error)}
@@ -631,7 +645,7 @@ function runBattle(war,edge){
  const graph=adjacencyGraph||new Map(),situation=analyzeFrontSituation(war,graph);
  war.frontSituation={attacker:{encircled:situation.summary.attacker.encircled,isolated:situation.summary.attacker.isolated,exposed:situation.summary.attacker.exposed},defender:{encircled:situation.summary.defender.encircled,isolated:situation.summary.defender.isolated,exposed:situation.summary.defender.exposed}};
  const attackerLayer=counterattack?edge.defender:edge.attacker,defenderLayer=counterattack?edge.attacker:edge.defender;
- animateBattleArrow(attackerLayer,defenderLayer);
+ animateBattleArrow(attackerLayer,defenderLayer,war,attackSide,aEngaged);
  const layerIndex=layer=>regionLayers.indexOf(layer);
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
