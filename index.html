@@ -246,7 +246,7 @@ document.getElementById('force-war').addEventListener('click',()=>{
 // получают грубую оценку по числу регионов LOT4 и требуют отдельной настройки.
 const MOBILIZATION_BASE={
  DEU:{max:12200,standing:740,weekly:330,modern:.96,artillery:.96},
- RUSSIAN_EMPIRE:{max:15800,standing:1300,weekly:330,modern:.62,artillery:.68},
+ RUSSIAN_EMPIRE:{max:17000,standing:1450,weekly:420,modern:.66,artillery:.70},
  FRA:{max:8410,standing:780,weekly:220,modern:.92,artillery:.95},
  GBR:{max:8900,standing:250,weekly:150,modern:.96,artillery:.82},
  AUSTRO_HUNGARY:{max:7800,standing:390,weekly:155,modern:.43,artillery:.50},
@@ -262,6 +262,9 @@ const MOBILIZATION_BASE={
  PRT:{max:100,standing:30,weekly:6,modern:.52,artillery:.40},
  USA:{max:4700,standing:100,weekly:130,modern:.92,artillery:.80}
 };
+/* Балансная миграция: усиливаем мобилизационный потенциал России в старых сохранениях, не отменяя уже понесённые потери. */
+const savedRussianMilitary=(()=>{try{return JSON.parse(localStorage.getItem('wwi-military-state-v1')||'{}')}catch(_){return {}}})();
+if(savedRussianMilitary.RUSSIAN_EMPIRE){const rs=savedRussianMilitary.RUSSIAN_EMPIRE;rs.maxMobilization=Math.max(Number(rs.maxMobilization)||0,17000);rs.mobilizationPerWeek=Math.max(Number(rs.mobilizationPerWeek)||0,420);rs.modernization=Math.max(Number(rs.modernization)||0,.66);rs.artillery=Math.max(Number(rs.artillery)||0,.70);localStorage.setItem('wwi-military-state-v1',JSON.stringify(savedRussianMilitary));}
 const MILITARY_STORAGE_KEY='wwi-military-state-v1';
 const WAR_STORAGE_KEY='wwi-active-wars-v1';
 const CONTROL_STORAGE_KEY='wwi-region-control-v1';
@@ -471,7 +474,7 @@ const EVENT_CATALOG=[
  {id:'bulgaria_choice',title:'Болгария выбирает сторону в мировой войне',date:'1915-10-14',before:30,after:30,chance:1,condition:()=>eventHas('BGR'),outcomes:[{weight:.60,label:'Болгария вступает в Центральные державы',flag:'bulgaria_central',effect:()=>eventJoinSide('BGR','central')},{weight:.35,label:'Болгария вступает в Антанту',flag:'bulgaria_entente',effect:()=>eventJoinSide('BGR','entente')},{weight:.05,label:'Болгария сохраняет нейтралитет',flag:'bulgaria_neutral'}]},
  {id:'romania_choice',title:'Румыния определяет свою позицию',date:'1916-08-27',before:30,after:30,chance:1,condition:()=>eventHas('ROU'),outcomes:[{weight:.70,label:'Румыния вступает в Антанту',flag:'romania_entente',effect:()=>eventJoinSide('ROU','entente')},{weight:.20,label:'Румыния вступает в Центральные державы',flag:'romania_central',effect:()=>eventJoinSide('ROU','central')},{weight:.10,label:'Румыния остаётся нейтральной',flag:'romania_neutral'}]},
  {id:'kalmar_union',title:'Дания, Норвегия и Швеция создают Северный союз (альтернативная Кальмарская уния)',date:'1914-03-15',before:30,after:30,chance:.30,condition:()=>eventHas('DNK','DEN','DAN')&&eventHas('NOR')&&eventHas('SWE'),setFlags:['kalmar_union'],effect:()=>{eventState.flags['nordic_union_exists']=true}},
- {id:'german_belgium',title:'Германия нарушает нейтралитет Бельгии и начинает западное наступление',date:'1914-08-04',before:20,after:30,chance:.80,requiresFlags:['germany_russia_war'],condition:()=>eventHas('DEU')&&eventHas('BEL'),setFlags:['german_belgium_invasion'],effect:()=>eventStartWar('DEU','BEL','Вторжение в Бельгию')},
+ {id:'german_belgium',title:'Германия нарушает нейтралитет Бельгии и начинает западное наступление',date:'1914-08-04',before:20,after:30,chance:.80,requiresFlags:['germany_russia_war','france_at_war'],condition:()=>eventHas('DEU')&&eventHas('BEL')&&activeWars.some(w=>w.status==='active'&&w.attackerCids.some(c=>stateParent(c)==='RUSSIAN_EMPIRE'||c==='DEU')&&w.defenderCids.some(c=>c==='DEU'||stateParent(c)==='RUSSIAN_EMPIRE'))&&activeWars.some(w=>w.status==='active'&&((w.attackerCids.includes('DEU')&&w.defenderCids.includes('FRA'))||(w.attackerCids.includes('FRA')&&w.defenderCids.includes('DEU')))),setFlags:['german_belgium_invasion'],effect:()=>eventStartWar('DEU','BEL','Вторжение в Бельгию')},
  {id:'russian_crisis',title:'Революционный кризис в Российской империи',date:'1917-03-12',before:30,after:45,chance:.80,condition:()=>eventHas('RUS')&&countryWars('RUS').length>0&&(countryWarWeeks('RUS')>=95||countryExhausted('RUS',.48,1100)),setFlags:['russian_crisis']},
   {id:'lenin_revolution',title:'Большевики приходят к власти в России',date:'1917-11-07',before:45,after:30,chance:.72,requiresFlags:['russian_crisis'],condition:()=>eventHas('RUS')&&(eventState.flags['russian_empire_collapsed']||(countryWars('RUS').length>0&&(countryWarWeeks('RUS')>=145||countryExhausted('RUS',.42,1400)))),setFlags:['bolshevik_revolution','russian_empire_collapsed'] ,effect:()=>{eventState.flags['russian_crisis']=true}},
  {id:'german_revolution',title:'Ноябрьская революция в Германии: падение монархии',date:'1918-11-09',before:30,after:30,chance:.72,condition:()=>eventHas('DEU')&&countryWars('DEU').length>0&&(eventState.flags['central_defeat']||countryWarWeeks('DEU')>=160||countryExhausted('DEU',.34,1500)),setFlags:['german_revolution','german_empire_collapsed']},
