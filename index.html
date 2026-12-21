@@ -69,8 +69,8 @@ function stateMainPart(parent){return compositeStates[parent]?.main||parent}
 function countryName(cid,source){if(stateOverrides[cid]?.name)return stateOverrides[cid].name;if(compositeStates[stateParent(cid)])return compositeStates[stateParent(cid)].name;return ru[cid]||source||cid}
 function politicalUnitLabel(cid){if(stateOverrides[cid]?.independent)return countryName(cid,sourceCountry[cid])+' • независимое государство';if(stateParent(cid)==='AUSTRO_HUNGARY'){const labels={AUT:'Австрия (главная часть)',HUN:'Венгрия (коронная часть)',BIH:'Босния и Герцеговина (кондоминиум)'};return labels[cid]||countryName(cid,sourceCountry[cid])}if(stateParent(cid)==='RUSSIAN_EMPIRE'){const labels={RUS:'Россия (главная часть империи)',POL:'Царство Польское (автономия)',EST:'Эстляндская губерния',LAT:'Лифляндия и Курляндия',LIT:'Литовские губернии',UKR:'Малороссийские и юго-западные губернии',BLR:'Белорусские губернии',GEO:'Кавказское наместничество',ARM:'Армянские губернии',AZE:'Бакинская и Елизаветпольская губернии',KAZ:'Степные области',UZB:'Туркестанский край',TKM:'Закаспийская область',KGZ:'Семиреченская область',TJK:'Памирский край'};return labels[cid]||'Имперская территория'}return countryName(cid,sourceCountry[cid])}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-const WAR_SIDE_COLORS={attacker:'#a94f49',defender:'#477da5'};
-function countryWarSide(cid){for(const w of activeWars||[]){if(w.status!=='active')continue;const parent=stateParent(cid);const sideHas=list=>list?.some(x=>x===cid||stateParent(x)===parent);if(sideHas(w.attackerCids))return'attacker';if(sideHas(w.defenderCids))return'defender'}return null}
+const WAR_SIDE_COLORS={attacker:'#a94f49',defender:'#477da5',contested:'#9b70b5'};
+function countryWarSide(cid){const parent=stateParent(cid),sides=new Set();for(const w of activeWars||[]){if(w.status!=='active')continue;const sideHas=list=>list?.some(x=>x===cid||stateParent(x)===parent);const inA=sideHas(w.attackerCids),inD=sideHas(w.defenderCids);if(inA&&inD)sides.add('contested');else if(inA)sides.add('attacker');else if(inD)sides.add('defender')}if(sides.has('contested')||(sides.has('attacker')&&sides.has('defender')))return'contested';if(sides.has('attacker'))return'attacker';if(sides.has('defender'))return'defender';return null}
 function politicalCountryColor(cid){return stateOverrides[cid]?.color||colors[cid]||'#969696'}
 function featureColor(f){const cid=f.properties.cid;if(politicalMapMode)return politicalCountryColor(cid);const side=countryWarSide(cid);return side?WAR_SIDE_COLORS[side]:'#969696'}
 function styleRegion(f){return{color:'#4b5355',weight:.65,opacity:.92,fillColor:featureColor(f),fillOpacity:.78}}
@@ -679,10 +679,10 @@ function eventCoalition(cid){
  if(central.includes(cid))return'central';if(entente.includes(cid))return'entente';return null;
 }
 function addCountryToWarSide(war,cid,side){
- const list=side==='attacker'?war.attackerCids:war.defenderCids;
+ const list=side==='attacker'?war.attackerCids:war.defenderCids,opposing=side==='attacker'?war.defenderCids:war.attackerCids;
  const parent=stateParent(cid),parts=stateParts(parent);
  const required=parts.length?parts:(compositeStates[parent]?.parts||[cid]).filter(part=>regionByCid[part]);
- for(const part of required)if(!list.includes(part))list.push(part);
+ for(const part of required){const existingSide=stateParent(part);for(let i=opposing.length-1;i>=0;i--)if(opposing[i]===part||stateParent(opposing[i])===existingSide)opposing.splice(i,1);if(!list.some(x=>x===part||stateParent(x)===existingSide))list.push(part)}
  getMilitaryState(militaryStateKey(cid)).startedMobilizing=true;
 }
 function eventStartWar(a,b,name){
