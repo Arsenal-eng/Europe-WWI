@@ -12,13 +12,13 @@
   },
   {
    title: 'Шуми Марица',
-   subtitle: 'Болгарский национальный марш • запись 1910-х',
-   url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Marko_Ne%C5%A1i%C4%87_Shumi_Maritsa.ogg'
+   subtitle: 'Болгарский национальный марш • современная оркестровая версия CC0',
+   url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/%22Shumi_Maritsa%21%22_Orchestral_Instrumental_version.ogg'
   },
   {
    title: 'My, Pierwsza Brygada',
-   subtitle: 'Польская легионерская песня • запись 1931 года',
-   url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Eugeniusz_Mossakowski%2C_Ch%C3%B3r_Waclawa_Lechmana_-_My_Pierwsza_Brygada.ogg'
+   subtitle: 'Польская легионерская песня • архивное исполнение Станислава Ратольда, до 1926 года',
+   url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Stanis%C5%82aw_Ratold_-_My_pierwsza_brygada.ogg'
   }
  ];
  const style = document.createElement('style');
@@ -55,6 +55,7 @@
   try {
    if (!audio.src) loadTrack();
    await audio.play();
+   failed = 0;
    playing = true; toggle.textContent = 'Ⅱ Пауза'; status.textContent = 'Играет';
   } catch (error) {
    playing = false; toggle.textContent = '▶ Играть'; status.textContent = 'Нажми для запуска';
