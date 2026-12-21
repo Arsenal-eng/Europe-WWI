@@ -614,6 +614,34 @@ function battleScore(key,engaged){
 }
 function sideMilitaryKeys(war,side){return [...new Set((side==='attacker'?war.attackerCids:war.defenderCids).map(militaryStateKey))]}
 function sideArmyTotal(war,side){return sideMilitaryKeys(war,side).reduce((n,k)=>n+getMilitaryState(k).fielded,0)}
+function allocateFrontForces(war,edges,side){
+ const total=sideArmyTotal(war,side),sectors=new Map();
+ edges.forEach(edge=>{
+  const layer=side==='attacker'?edge.attacker:edge.defender,index=regionLayers.indexOf(layer);
+  if(index<0)return;
+  const item=sectors.get(index)||{index,layer,edges:0,weight:0};
+  item.edges++;
+  const city=cityDefenseClass(layer.feature),terrain=isMountainRegion(layer.feature);
+  // ИИ усиливает участки с несколькими контактами, важными городами и угрозой прорыва.
+  item.weight+=1+(city==='capital'?2.8:city==='important'?1.5:0)+(terrain?.35:0);
+  sectors.set(index,item);
+ });
+ const list=[...sectors.values()],weightSum=list.reduce((n,x)=>n+x.weight,0)||1;
+ list.forEach(x=>{x.troops=Math.floor(total*x.weight/weightSum)});
+ let remainder=total-list.reduce((n,x)=>n+x.troops,0);
+ list.sort((a,b)=>b.weight-a.weight).forEach(x=>{if(remainder>0){x.troops++;remainder--}});
+ return Object.fromEntries(list.map(x=>[x.index,x.troops]));
+}
+function chooseFrontEdge(edges,attackerAllocation,defenderAllocation){
+ const weighted=edges.map(edge=>{
+  const ai=regionLayers.indexOf(edge.attacker),di=regionLayers.indexOf(edge.defender);
+  const a=attackerAllocation[ai]||0,d=defenderAllocation[di]||0;
+  return {edge,weight:Math.max(1,Math.sqrt(Math.max(1,a)*Math.max(1,d)))};
+ });
+ const total=weighted.reduce((n,x)=>n+x.weight,0);let pick=Math.random()*total;
+ for(const x of weighted){pick-=x.weight;if(pick<=0)return x.edge}
+ return weighted[weighted.length-1]?.edge||edges[0];
+}
 function applySideLoss(war,side,loss){
  const keys=sideMilitaryKeys(war,side),total=keys.reduce((n,k)=>n+getMilitaryState(k).fielded,0);let left=loss;
  keys.forEach((key,i)=>{const s=getMilitaryState(key),part=i===keys.length-1?left:Math.min(s.fielded,Math.round(loss*(total?s.fielded/total:0))),actual=Math.min(s.fielded,part);s.fielded-=actual;s.casualties+=actual;left-=actual});
@@ -654,10 +682,10 @@ function animateBattleArrow(fromLayer,toLayer,war,side,engaged){
   requestAnimationFrame(frame);
  }catch(error){console.warn('Battle animation skipped',error)}
 }
-function runBattle(war,edge){
+function runBattle(war,edge,frontAllocations){
  const counterattack=Math.random()<.22,attackSide=counterattack?'defender':'attacker',defendSide=counterattack?'attacker':'defender';
  const attackingState=attackSide==='attacker'?war.attackerState:war.defenderState,defendingState=defendSide==='attacker'?war.attackerState:war.defenderState,target=counterattack?edge.attacker:edge.defender;
- const aTotal=sideArmyTotal(war,attackSide),dTotal=sideArmyTotal(war,defendSide),aEngaged=Math.min(aTotal,Math.max(100,Math.round(aTotal*.035))),dEngaged=Math.min(dTotal,Math.max(100,Math.round(dTotal*.035)));
+ const aTotal=sideArmyTotal(war,attackSide),dTotal=sideArmyTotal(war,defendSide),aIndex=regionLayers.indexOf(counterattack?edge.defender:edge.attacker),dIndex=regionLayers.indexOf(counterattack?edge.attacker:edge.defender),aSector=frontAllocations?.[attackSide]?.[aIndex]||aTotal*.035,dSector=frontAllocations?.[defendSide]?.[dIndex]||dTotal*.035,aEngaged=Math.min(aTotal,Math.max(100,Math.round(aSector*.22))),dEngaged=Math.min(dTotal,Math.max(100,Math.round(dSector*.22)));
  if(aEngaged<100||dEngaged<100)return null;
  const graph=adjacencyGraph||new Map(),situation=analyzeFrontSituation(war,graph);
  war.frontSituation={attacker:{encircled:situation.summary.attacker.encircled,isolated:situation.summary.attacker.isolated,exposed:situation.summary.attacker.exposed},defender:{encircled:situation.summary.defender.encircled,isolated:situation.summary.defender.isolated,exposed:situation.summary.defender.exposed}};
@@ -685,11 +713,17 @@ async function processMilitaryWeek(event){
   if(!edges.length){war.lastFrontCheck='Нет общей сухопутной границы';continue}
   const initialSituation=analyzeFrontSituation(war,graph);
   war.frontSituation={attacker:initialSituation.summary.attacker,defender:initialSituation.summary.defender};
-  const battles=Math.min(5,Math.max(1,Math.floor(Math.min(sideArmyTotal(war,'attacker'),sideArmyTotal(war,'defender'))/500)+1));
+  // Штаб сначала распределяет дивизии по секторам фронта, а затем выбирает,
+  // где сосредоточить усилия. Все границы не атакуют одновременно.
+  let live=currentFrontEdges(war,graph);
+  const attackerAllocation=allocateFrontForces(war,live,'attacker'),defenderAllocation=allocateFrontForces(war,live,'defender');
+  war.frontAllocations={attacker:attackerAllocation,defender:defenderAllocation,updatedWeek:war.weeks};
+  const sectors=Math.max(Object.keys(attackerAllocation).length,Object.keys(defenderAllocation).length,1);
+  const battles=Math.min(5,Math.max(1,Math.ceil(sectors*.65)));
   for(let n=0;n<battles;n++){
-   const live=currentFrontEdges(war,graph);if(!live.length)break;
-   const edge=live[Math.floor(Math.random()*live.length)];
-   runBattle(war,edge);
+   live=currentFrontEdges(war,graph);if(!live.length)break;
+   const edge=chooseFrontEdge(live,attackerAllocation,defenderAllocation);
+   runBattle(war,edge,{attacker:attackerAllocation,defender:defenderAllocation});
   }
   const finalSituation=analyzeFrontSituation(war,graph);
   war.frontSituation={attacker:finalSituation.summary.attacker,defender:finalSituation.summary.defender};
