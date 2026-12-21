@@ -432,7 +432,7 @@ function runBattle(war,edge){
  const as=score(attackSide,aEngaged),ds=score(defendSide,dEngaged)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
- if(won){captured=target.feature.properties.name||'провинция';const newOwner=counterattack?war.defenderPrimary:war.attackerPrimary;changeRegionOwner(target,newOwner);getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
+ if(won){captured=target.feature.properties.name||'провинция';/* Territory goes to the country whose troops actually attacked this border, not the war's original primary belligerent. Coalition wars can contain many countries. */const winningFrontLayer=counterattack?edge.defender:edge.attacker;const newOwner=winningFrontLayer?.feature?.properties?.cid;if(newOwner&&changeRegionOwner(target,newOwner))getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
  const text=(won?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+'; потери стороны наступления '+fmtThousands(aLoss)+' тыс., обороны '+fmtThousands(dLoss)+' тыс.'+(captured?'; провинция занята':'');
  battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});return{attackerWins:won,aLoss,dLoss,captured,counterattack}
 }
