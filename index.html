@@ -248,15 +248,15 @@ function declareTestWar(attackerCid,defenderCid){
   if(attackerCid===main)return {error:'Главная часть государства не может объявить независимость от собственной составной части. Выберите другую, не главную часть.'};
   const parentName=compositeStates[attackerParent]?.name||countryName(attackerCid,sourceCountry[attackerCid]);
   const defaultNames={HUN:'Королевство Венгрия',BIH:'Босния и Герцеговина',CZE:'Чешская республика',SVK:'Словацкая республика',DAL:'Далматинская республика',HER:'Республика Герцеговина',IRL:'Ирландская республика',POL:'Королевство Польское',EST:'Эстонская республика',LAT:'Латвийская республика',LIT:'Литовская республика',UKR:'Украинская Народная Республика',BLR:'Белорусская Народная Республика',GEO:'Грузинская республика',ARM:'Республика Армения',AZE:'Азербайджанская республика',KAZ:'Алашская автономия',UZB:'Туркестанская республика',TKM:'Туркменская республика',KGZ:'Киргизская автономия',TJK:'Таджикская республика'};
-  const rebelName=defaultNames[attackerCid]||('Независимая '+(ru[attackerCid]||sourceCountry[attackerCid]||attackerCid));
-  const rebelColors={HUN:'#4d8b63',BIH:'#4b78a8',POL:'#b36b45'};
-  stateOverrides[attackerCid]={independent:true,name:rebelName,color:rebelColors[attackerCid]||'#8a5d9b'};
-  severedRelations.add(attackerCid+'|'+attackerParent);
+  const dalmatianUnion=attackerCid==='DAL'||attackerCid==='HER';
+  const rebelCids=dalmatianUnion?['DAL','HER'].filter(cid=>!!regionByCid[cid]):[attackerCid];
+  const rebelName=dalmatianUnion?'Объединённое государство Далмации и Герцеговины':(defaultNames[attackerCid]||('Независимая '+(ru[attackerCid]||sourceCountry[attackerCid]||attackerCid)));
+  const rebelColors={HUN:'#4d8b63',BIH:'#4b78a8',POL:'#b36b45',DAL:'#8a5d9b',HER:'#8a5d9b'};
+  rebelCids.forEach(cid=>{stateOverrides[cid]={independent:true,name:rebelName,color:rebelColors[cid]||'#8a5d9b'};severedRelations.add(cid+'|'+attackerParent);regionByCid[cid]?.forEach(l=>l.setStyle(styleRegion(l.feature)))});
   localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
-  regionByCid[attackerCid]?.forEach(l=>l.setStyle(styleRegion(l.feature)));
   buildList();populateWarSelectors();
-  const loyalistParts=stateParts(attackerParent).filter(cid=>cid!==attackerCid);
-  forcedWarDeclarations.push({type:'independence',attacker:attackerCid,defender:defenderCid,attackerName:rebelName,parentName,loyalistParts,loyalistNames:loyalistParts.map(cid=>countryName(cid,sourceCountry[cid])),time:new Date().toLocaleString('ru-RU')});
+  const loyalistParts=stateParts(attackerParent).filter(cid=>!rebelCids.includes(cid));
+  forcedWarDeclarations.push({type:'independence',attacker:attackerCid,attackerParts:rebelCids,defender:defenderCid,attackerName:rebelName,parentName,loyalistParts,loyalistNames:loyalistParts.map(cid=>countryName(cid,sourceCountry[cid])),time:new Date().toLocaleString('ru-RU')});
   renderForcedWars();startMilitaryWar(forcedWarDeclarations[forcedWarDeclarations.length-1]);return {ok:true};
  }
  const attackerParts=stateParts(attackerParent),defenderParts=stateParts(defenderParent);
@@ -278,7 +278,7 @@ document.getElementById('force-war').addEventListener('click',()=>{
 });
 
 document.getElementById('run-independence-test').addEventListener('click',()=>{
- const candidates=['HUN','BIH','CZE','SVK','DAL','HER','IRL','FIN','POL','EST','LAT','LIT','UKR','BLR','GEO','ARM','AZE','KAZ','UZB','TKM','KGZ','TJK','GIB','MLT','CYP','ICE','FAR'];
+ const candidates=['HUN','BIH','CZE','SVK','DAL','IRL','FIN','POL','EST','LAT','LIT','UKR','BLR','GEO','ARM','AZE','KAZ','UZB','TKM','KGZ','TJK','GIB','MLT','CYP','ICE','FAR'];
  const started=[],skipped=[];
  for(const cid of candidates){
   if(!regionByCid[cid]){skipped.push(cid+' (нет на карте)');continue}
@@ -494,7 +494,7 @@ document.getElementById('political-map-toggle')?.addEventListener('change',e=>{p
 function startMilitaryWar(record){
  let attackerCids,defenderCids,attackerState,defenderState,attackerPrimary,defenderPrimary;
  if(record.type==='independence'){
-  attackerCids=[record.attacker];defenderCids=record.loyalistParts||[];
+  attackerCids=record.attackerParts||[record.attacker];defenderCids=record.loyalistParts||[];
   attackerState=militaryStateKey(record.attacker);defenderState=militaryStateKey(defenderCids[0]);
   attackerPrimary=record.attacker;defenderPrimary=defenderCids.find(x=>compositeStates[defenderState]?.main===x)||defenderCids[0];
  }else{
