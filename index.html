@@ -446,8 +446,8 @@ function analyzeFrontSituation(war,graph){
     }
     perRegion.set(i,{enemy:e,neutral:n,friendly:f});
    }
-   const encircled=enemyBoundary>0&&neutralBoundary===0&&friendlyBoundary===0;
-   const isolated=!encircled&&enemyBoundary>0&&neutralBoundary===0;
+   const encircled=enemyBoundary>0&&neutralBoundary===0;
+   const isolated=!encircled&&enemyBoundary>=2&&neutralBoundary>0;
    for(const [i,p] of perRegion){
     const status=encircled?'encircled':(isolated?'isolated':(p.enemy>=2&&p.friendly===0?'exposed':'normal'));
     result[side].set(i,{status,enemy:p.enemy,friendly:p.friendly,neutral:p.neutral});
@@ -487,7 +487,7 @@ function runBattle(war,edge){
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
  const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.68;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier},0);if(side===defendSide&&target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
- const as=score(attackSide,aEngaged),ds=score(defendSide,dEngaged)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
+ const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
  if(won){captured=target.feature.properties.name||'провинция';/* Territory goes to the country whose troops actually attacked this border, not the war's original primary belligerent. Coalition wars can contain many countries. */const winningFrontLayer=counterattack?edge.defender:edge.attacker;const newOwner=winningFrontLayer?.feature?.properties?.cid;if(newOwner&&changeRegionOwner(target,newOwner))getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
