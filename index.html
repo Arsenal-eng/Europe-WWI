@@ -109,6 +109,18 @@ const historicalFlagPng={
  RUS:'https://commons.wikimedia.org/wiki/Special:FilePath/Russian_National_Flag_1914.png',
  AUT:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Austria-Hungary_(national_use,_1867%E2%80%931918).png',
  TUR:'https://commons.wikimedia.org/wiki/Special:FilePath/Late_Ottoman_Flag_1844-1922.png',
+ HUN:'https://flagcdn.com/w80/hu.png',CZE:'https://flagcdn.com/w80/cz.png',SVK:'https://flagcdn.com/w80/sk.png',
+ UKR:'https://flagcdn.com/w80/ua.png',BLR:'https://flagcdn.com/w80/by.png',EST:'https://flagcdn.com/w80/ee.png',
+ LAT:'https://flagcdn.com/w80/lv.png',LIT:'https://flagcdn.com/w80/lt.png',GEO:'https://flagcdn.com/w80/ge.png',
+ ARM:'https://flagcdn.com/w80/am.png',AZE:'https://flagcdn.com/w80/az.png',KAZ:'https://flagcdn.com/w80/kz.png',
+ UZB:'https://flagcdn.com/w80/uz.png',TKM:'https://flagcdn.com/w80/tm.png',KGZ:'https://flagcdn.com/w80/kg.png',
+ TJK:'https://flagcdn.com/w80/tj.png',USA:'https://flagcdn.com/w80/us.png',JPN:'https://flagcdn.com/w80/jp.png',
+ CHN:'https://flagcdn.com/w80/cn.png',IND:'https://flagcdn.com/w80/in.png',IRN:'https://flagcdn.com/w80/ir.png',
+ IRQ:'https://flagcdn.com/w80/iq.png',SYR:'https://flagcdn.com/w80/sy.png',LBN:'https://flagcdn.com/w80/lb.png',
+ SAU:'https://flagcdn.com/w80/sa.png',YEM:'https://flagcdn.com/w80/ye.png',AFG:'https://flagcdn.com/w80/af.png',
+ BIH:'https://flagcdn.com/w80/ba.png',AND:'https://flagcdn.com/w80/ad.png',MCO:'https://flagcdn.com/w80/mc.png',
+ LIE:'https://flagcdn.com/w80/li.png',LBY:'https://flagcdn.com/w80/ly.png',CYR:'https://flagcdn.com/w80/ly.png',
+ MOR:'https://flagcdn.com/w80/ma.png',IFN:'https://flagcdn.com/w80/ma.png',TDS:'https://flagcdn.com/w80/dz.png',
  BGR:'https://flagcdn.com/w80/bg.png',FRA:'https://flagcdn.com/w80/fr.png',GBR:'https://flagcdn.com/w80/gb.png',
  ITA:'https://flagcdn.com/w80/it.png',ESP:'https://flagcdn.com/w80/es.png',PRT:'https://flagcdn.com/w80/pt.png',
  NLD:'https://flagcdn.com/w80/nl.png',BEL:'https://flagcdn.com/w80/be.png',DNK:'https://flagcdn.com/w80/dk.png',
@@ -541,7 +553,7 @@ async function buildAdjacencyGraph(){
  })();
  try{return await adjacencyPromise}finally{adjacencyPromise=null}
 }
-function refreshPoliticalMap(){regionLayers.forEach(l=>l.setStyle(styleRegion(l.feature)))}
+function refreshPoliticalMap(){regionLayers.forEach(l=>l.setStyle(styleRegion(l.feature)));if(typeof buildCountryFlags==='function')buildCountryFlags()}
 document.getElementById('political-map-toggle')?.addEventListener('change',e=>{politicalMapMode=e.target.checked;refreshPoliticalMap();});
 function startMilitaryWar(record){
  let attackerCids,defenderCids,attackerState,defenderState,attackerPrimary,defenderPrimary;
@@ -603,7 +615,7 @@ function changeRegionOwner(layer,newCid){
  p.cid=newCid;savedRegionControl[p._wwiKey]=newCid;
  layer.setStyle(styleRegion(f));
  if(selectedLayer?.feature===f)selectRegion(f,selectedLayer);
- buildList();populateWarSelectors();populateMilitarySelector();
+ buildList();populateWarSelectors();populateMilitarySelector();if(typeof buildCountryFlags==='function')buildCountryFlags();
  return true;
 }
 function analyzeFrontSituation(war,graph){
