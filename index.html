@@ -540,7 +540,7 @@ function russianSupplyForDate(date){
 function updateRussianLogistics(date){
  const s=getMilitaryState('RUSSIAN_EMPIRE'),target=russianSupplyForDate(date);
  // Снабжение ухудшается постепенно, а не телепортируется к историческому кризису.
- s.supply=Math.min(Number(s.supply??1),target);
+ s.supply=Number(s.supply??1)+(target-Number(s.supply??1))*.12;
  s.supply=Math.max(.42,Math.min(1,s.supply));
  return s.supply;
 }
