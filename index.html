@@ -241,10 +241,10 @@ const MOBILIZATION_BASE={
  RUSSIAN_EMPIRE:{max:15800,standing:1300,weekly:330,modern:.62,artillery:.68},
  FRA:{max:8410,standing:780,weekly:220,modern:.92,artillery:.95},
  GBR:{max:8900,standing:250,weekly:150,modern:.96,artillery:.82},
- AUSTRO_HUNGARY:{max:7800,standing:450,weekly:190,modern:.70,artillery:.76},
+ AUSTRO_HUNGARY:{max:7800,standing:390,weekly:155,modern:.43,artillery:.50},
  ITA:{max:5615,standing:300,weekly:135,modern:.68,artillery:.72},
- TUR:{max:2850,standing:250,weekly:75,modern:.48,artillery:.55},
- SRB:{max:707,standing:150,weekly:25,modern:.48,artillery:.45},
+ TUR:{max:2850,standing:215,weekly:62,modern:.30,artillery:.36},
+ SRB:{max:707,standing:150,weekly:25,modern:.52,artillery:.48},
  BEL:{max:365,standing:120,weekly:18,modern:.68,artillery:.62},
  BGR:{max:1200,standing:60,weekly:34,modern:.60,artillery:.58},
  ROU:{max:750,standing:100,weekly:28,modern:.55,artillery:.50},
@@ -419,7 +419,7 @@ function runBattle(war,edge){
  const attackingState=attackSide==='attacker'?war.attackerState:war.defenderState,defendingState=defendSide==='attacker'?war.attackerState:war.defenderState,target=counterattack?edge.attacker:edge.defender;
  const aTotal=sideArmyTotal(war,attackSide),dTotal=sideArmyTotal(war,defendSide),aEngaged=Math.min(aTotal,Math.max(100,Math.round(aTotal*.035))),dEngaged=Math.min(dTotal,Math.max(100,Math.round(dTotal*.035)));
  if(aEngaged<100||dEngaged<100)return null;
- const score=(side,engaged)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);return Math.max(1,keys.reduce((n,k)=>{const s=getMilitaryState(k);return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)},0)*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
+ const score=(side,engaged)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.68;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier},0);if(side===defendSide&&target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65;return Math.max(1,value*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
  const as=score(attackSide,aEngaged),ds=score(defendSide,dEngaged)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
