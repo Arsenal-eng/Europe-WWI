@@ -40,7 +40,7 @@
  const toggle = box.querySelector('#wwi-music-toggle');
  const status = box.querySelector('#wwi-music-status');
  const showTrack = () => { title.textContent = tracks[index].title; subtitle.textContent = tracks[index].subtitle; };
- const loadTrack = () => { failed = 0; audio.src = tracks[index].url; showTrack(); };
+ const loadTrack = () => { audio.src = tracks[index].url; showTrack(); };
  const play = async () => {
   try {
    if (!audio.src) loadTrack();
