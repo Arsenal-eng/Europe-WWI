@@ -429,13 +429,13 @@ async function buildAdjacencyGraph(){
   // Search all other land components, not just the largest mainland: this prevents
   // small islands such as the Isle of Man from being linked to distant Belgium.
   for(const component of components){
-   if(component===mainland||component.area>350000000000)continue;
+   if(component===mainland||component.area>1500000000000)continue;
    for(const i of component.ids){
     const candidates=[];
     for(let j=0;j<regionLayers.length;j++){
      if(componentOf.get(j)===componentOf.get(i))continue;
      const d=distance(center(regionLayers[i]),center(regionLayers[j]));
-     if(d<1200)candidates.push({j,d});
+     if(d<2500)candidates.push({j,d});
     }
     candidates.sort((a,b)=>a.d-b.d);
     for(const candidate of candidates.slice(0,3))addSeaConnection(i,candidate.j,'островная провинция — ближайший берег');
