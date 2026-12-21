@@ -751,10 +751,12 @@ function runBattle(war,edge,frontAllocations){
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
  const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.46;if(k==='TUR')modifier*=.54;if(k==='FRA')modifier*=1.12;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;const supply=k==='RUSSIAN_EMPIRE'?Number(s.supply??1):1;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier*supply*(k==='RUSSIAN_EMPIRE'&&side===attackSide&&currentGameDate().getUTCFullYear()===1914?1.18:1)},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65}if(side===attackSide&&isMountainRegion(target.feature))value*=.58;if(edge.seaCrossing&&side===attackSide)value*=.62;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
- const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
+ const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.28,won=Math.random()<as/(as+ds),intensity=.006+Math.random()*.012;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
- if(won){captured=target.feature.properties.name||'провинция';/* Territory goes to the country whose troops actually attacked this border, not the war's original primary belligerent. Coalition wars can contain many countries. */const winningFrontLayer=counterattack?edge.defender:edge.attacker;const newOwner=winningFrontLayer?.feature?.properties?.cid;if(newOwner&&changeRegionOwner(target,newOwner))getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
+ const year=Number(currentGameDate()?.getUTCFullYear?.()||1914);
+ const advanceChance=year<=1914?.38:year===1915?.46:year===1916?.54:.62;
+ if(won&&Math.random()<advanceChance){captured=target.feature.properties.name||'провинция';/* Tactical victory does not guarantee occupation: advances require follow-up, reserves and supply. */const winningFrontLayer=counterattack?edge.defender:edge.attacker;const newOwner=winningFrontLayer?.feature?.properties?.cid;if(newOwner&&changeRegionOwner(target,newOwner))getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
  const mountainNote=isMountainRegion(target.feature)?' • горный участок: наступление ×0,58, оборона ×1,85':'';const russianSupplyNote=(war.attackerState==='RUSSIAN_EMPIRE'||war.defenderState==='RUSSIAN_EMPIRE')?' • снабжение русской армии '+Math.round(getMilitaryState('RUSSIAN_EMPIRE').supply*100)+'%'+(getMilitaryState('RUSSIAN_EMPIRE').supply<.62?' — кризис транспорта, Великое отступление':''):'';const text=(won?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+mountainNote+'; потери стороны наступления '+fmtThousands(aLoss)+' тыс., обороны '+fmtThousands(dLoss)+' тыс.'+russianSupplyNote+(captured?'; провинция занята':'');
  battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});return{attackerWins:won,aLoss,dLoss,captured,counterattack}
 }
@@ -775,7 +777,7 @@ async function processMilitaryWeek(event){
   const attackerAllocation=allocateFrontForces(war,live,'attacker'),defenderAllocation=allocateFrontForces(war,live,'defender');
   war.frontAllocations={attacker:attackerAllocation,defender:defenderAllocation,updatedWeek:war.weeks};
   const sectors=Math.max(Object.keys(attackerAllocation).length,Object.keys(defenderAllocation).length,1);
-  const battles=Math.min(5,Math.max(1,Math.ceil(sectors*.65)));
+  const battles=Math.min(2,Math.max(1,Math.ceil(sectors*.22)));
   for(let n=0;n<battles;n++){
    live=currentFrontEdges(war,graph);if(!live.length)break;
    const edge=chooseFrontEdge(live,attackerAllocation,defenderAllocation);
