@@ -264,7 +264,7 @@ const MOBILIZATION_BASE={
 };
 /* Балансная миграция: усиливаем мобилизационный потенциал России в старых сохранениях, не отменяя уже понесённые потери. */
 const savedRussianMilitary=(()=>{try{return JSON.parse(localStorage.getItem('wwi-military-state-v1')||'{}')}catch(_){return {}}})();
-if(savedRussianMilitary.RUSSIAN_EMPIRE){const rs=savedRussianMilitary.RUSSIAN_EMPIRE;rs.maxMobilization=Math.max(Number(rs.maxMobilization)||0,17000);rs.mobilizationPerWeek=Math.max(Number(rs.mobilizationPerWeek)||0,420);rs.modernization=Math.max(Number(rs.modernization)||0,.66);rs.artillery=Math.max(Number(rs.artillery)||0,.70);localStorage.setItem('wwi-military-state-v1',JSON.stringify(savedRussianMilitary));}
+if(savedRussianMilitary.RUSSIAN_EMPIRE){const rs=savedRussianMilitary.RUSSIAN_EMPIRE;rs.maxMobilization=Math.max(Number(rs.maxMobilization)||0,17000);rs.mobilizationPerWeek=Math.max(Number(rs.mobilizationPerWeek)||0,420);rs.modernization=Math.max(Number(rs.modernization)||0,.66);rs.artillery=Math.max(Number(rs.artillery)||0,.70);if(!rs.startedMobilizing&&!(Number(rs.casualties)||0))rs.fielded=Math.max(Number(rs.fielded)||0,1450);localStorage.setItem('wwi-military-state-v1',JSON.stringify(savedRussianMilitary));}
 const MILITARY_STORAGE_KEY='wwi-military-state-v1';
 const WAR_STORAGE_KEY='wwi-active-wars-v1';
 const CONTROL_STORAGE_KEY='wwi-region-control-v1';
