@@ -34,6 +34,7 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
    <div class="stat"><b id="mil-territory">—</b><small>Захвачено регионов</small></div>
   </div>
   <div id="military-status" class="muted" style="font:10px/1.45 Arial;margin-top:8px">Ожидание начала войны. Мобилизация в мирное время пока не запущена.</div>
+  <div id="front-situation" class="muted" style="font:10px/1.45 Arial;margin-top:7px;padding:7px;background:#101a22;border:1px solid #334653">Оперативная обстановка: фронтов пока нет.</div>
   <div id="battle-log" style="font:10px/1.45 Arial;color:var(--muted);margin-top:8px"></div>
  </div>
  <div class="section" id="historical-events-section"><div class="eyebrow">Хроника мировой войны</div><h2 style="margin-top:5px">Исторические события</h2><div class="muted" style="font:10px/1.4 Arial;margin-bottom:8px">События меняют дипломатический и военный баланс; сухопутные фронты строятся по соседним провинциям.</div><div id="event-status" style="font:11px/1.45 Arial;color:var(--muted)">Дерево событий пока пусто.</div><div id="event-log" style="font:10px/1.45 Arial;margin-top:8px"></div></div><div class="section"><h2>Европа, Азия и Северная Африка</h2><input id="search" class="search" placeholder="Найти страну или регион…"><div class="toggles"><label><input id="cities-toggle" type="checkbox"> Города</label><label><input id="names-toggle" type="checkbox" checked> Подписи регионов</label></div></div>
@@ -322,6 +323,16 @@ function renderMilitaryPanel(){
  put('mil-territory',fmtThousands(s.territoryCaptured));
  const wars=activeWars.filter(w=>w.status==='active'&&(w.attackerState===key||w.defenderState===key));
  put('military-status',wars.length?'В войне: '+wars.map(w=>w.name).join('; '):(s.startedMobilizing?'Мобилизация продолжается; активных войн сейчас нет.':'Ожидание войны. Мирная армия учтена, резерв не призван.'));
+ const situation=document.getElementById('front-situation');
+ if(situation){
+  const reports=activeWars.filter(w=>w.status==='active'&&(sideMilitaryKeys(w,'attacker').includes(key)||sideMilitaryKeys(w,'defender').includes(key))).map(w=>{
+   const side=sideMilitaryKeys(w,'attacker').includes(key)?'attacker':'defender';
+   const stats=w.frontSituation?.[side];
+   if(!stats)return w.name+': расчёт окружений ожидается.';
+   return w.name+': '+stats.encircled+' в котлах, '+stats.isolated+' изолированных, '+stats.exposed+' под угрозой флангов.';
+  });
+  situation.textContent=reports.length?'Оперативная обстановка: '+reports.join(' | '):'Оперативная обстановка: активных сухопутных фронтов нет.';
+ }
  const log=document.getElementById('battle-log');
  if(log){const relevant=battleLog.filter(x=>x.attackerState===key||x.defenderState===key).slice(-5).reverse();log.innerHTML=relevant.length?'<b style="color:var(--gold)">Последние события</b><br>'+relevant.map(x=>escapeHtml(x.text)).join('<br>'):'Боевых событий пока нет.'}
 }
@@ -408,6 +419,44 @@ function changeRegionOwner(layer,newCid){
  buildList();populateWarSelectors();populateMilitarySelector();
  return true;
 }
+function analyzeFrontSituation(war,graph){
+ const result={attacker:new Map(),defender:new Map(),summary:{attacker:{encircled:0,isolated:0,exposed:0},defender:{encircled:0,isolated:0,exposed:0}}};
+ for(const side of ['attacker','defender']){
+  const own=new Set(),enemy=new Set();
+  for(let i=0;i<regionLayers.length;i++){
+   const cid=regionLayers[i]?.feature?.properties?.cid,owner=ownerSide(war,cid);
+   if(owner===side)own.add(i);else if(owner)enemy.add(i);
+  }
+  const visited=new Set();
+  for(const start of own){
+   if(visited.has(start))continue;
+   const component=[],queue=[start];visited.add(start);
+   while(queue.length){
+    const i=queue.pop();component.push(i);
+    for(const j of graph.get(i)||[])if(own.has(j)&&!visited.has(j)){visited.add(j);queue.push(j)}
+   }
+   let enemyBoundary=0,neutralBoundary=0,friendlyBoundary=0;
+   const perRegion=new Map();
+   for(const i of component){
+    let e=0,n=0,f=0;
+    for(const j of graph.get(i)||[]){
+     if(own.has(j))f++;
+     else if(enemy.has(j)){e++;enemyBoundary++}
+     else {n++;neutralBoundary++}
+    }
+    perRegion.set(i,{enemy:e,neutral:n,friendly:f});
+   }
+   const encircled=enemyBoundary>0&&neutralBoundary===0&&friendlyBoundary===0;
+   const isolated=!encircled&&enemyBoundary>0&&neutralBoundary===0;
+   for(const [i,p] of perRegion){
+    const status=encircled?'encircled':(isolated?'isolated':(p.enemy>=2&&p.friendly===0?'exposed':'normal'));
+    result[side].set(i,{status,enemy:p.enemy,friendly:p.friendly,neutral:p.neutral});
+    if(status!=='normal')result.summary[side][status==='encircled'?'encircled':status==='isolated'?'isolated':'exposed']++;
+   }
+  }
+ }
+ return result;
+}
 function currentFrontEdges(war,graph){
  const edges=[];
  for(const [i,neighbors] of graph){
@@ -431,7 +480,13 @@ function runBattle(war,edge){
  const attackingState=attackSide==='attacker'?war.attackerState:war.defenderState,defendingState=defendSide==='attacker'?war.attackerState:war.defenderState,target=counterattack?edge.attacker:edge.defender;
  const aTotal=sideArmyTotal(war,attackSide),dTotal=sideArmyTotal(war,defendSide),aEngaged=Math.min(aTotal,Math.max(100,Math.round(aTotal*.035))),dEngaged=Math.min(dTotal,Math.max(100,Math.round(dTotal*.035)));
  if(aEngaged<100||dEngaged<100)return null;
- const score=(side,engaged)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.68;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier},0);if(side===defendSide&&target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65;return Math.max(1,value*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
+ const graph=adjacencyGraph||new Map(),situation=analyzeFrontSituation(war,graph);
+ war.frontSituation={attacker:{encircled:situation.summary.attacker.encircled,isolated:situation.summary.attacker.isolated,exposed:situation.summary.attacker.exposed},defender:{encircled:situation.summary.defender.encircled,isolated:situation.summary.defender.isolated,exposed:situation.summary.defender.exposed}};
+ const attackerLayer=counterattack?edge.defender:edge.attacker,defenderLayer=counterattack?edge.attacker:edge.defender;
+ const layerIndex=layer=>regionLayers.indexOf(layer);
+ const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
+ const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
+ const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.68;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier},0);if(side===defendSide&&target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
  const as=score(attackSide,aEngaged),ds=score(defendSide,dEngaged)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
@@ -447,12 +502,16 @@ async function processMilitaryWeek(event){
   sideMilitaryKeys(war,'attacker').forEach(mobilizeOneWeek);sideMilitaryKeys(war,'defender').forEach(mobilizeOneWeek);
   const edges=currentFrontEdges(war,graph);
   if(!edges.length){war.lastFrontCheck='Нет общей сухопутной границы';continue}
+  const initialSituation=analyzeFrontSituation(war,graph);
+  war.frontSituation={attacker:initialSituation.summary.attacker,defender:initialSituation.summary.defender};
   const battles=Math.min(5,Math.max(1,Math.floor(Math.min(sideArmyTotal(war,'attacker'),sideArmyTotal(war,'defender'))/500)+1));
   for(let n=0;n<battles;n++){
    const live=currentFrontEdges(war,graph);if(!live.length)break;
    const edge=live[Math.floor(Math.random()*live.length)];
    runBattle(war,edge);
   }
+  const finalSituation=analyzeFrontSituation(war,graph);
+  war.frontSituation={attacker:finalSituation.summary.attacker,defender:finalSituation.summary.defender};
   if(!currentFrontEdges(war,graph).length){war.status='ended';war.result='Фронт ликвидирован';}
  }
  persistMilitary();refreshPoliticalMap();renderMilitaryPanel();
