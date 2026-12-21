@@ -51,14 +51,12 @@ let colors={};let regions=[],countries=[],mapCities=[],regionLayer=L.featureGrou
 const ru={DEU:'Германская империя',RUS:'Российская империя',TUR:'Османская империя',AUT:'Австрийская часть Австро-Венгрии',HUN:'Венгерская часть Австро-Венгрии',GBR:'Великобритания и Ирландия',FRA:'Французская республика',ITA:'Итальянское королевство',ESP:'Королевство Испания',PRT:'Португалия',NLD:'Нидерланды',BEL:'Бельгия',DNK:'Дания',NOR:'Норвегия',SWE:'Швеция',FIN:'Великое княжество Финляндское',GRC:'Греция',SRB:'Сербия',MNE:'Черногория',BGR:'Болгария',ROU:'Румыния',ALB:'Албания',BIH:'Босния и Герцеговина',POL:'Царство Польское',CHE:'Швейцария',LUX:'Люксембург',AND:'Андорра',MCO:'Монако',LIE:'Лихтенштейн',ICE:'Исландия',FAR:'Фарерские острова',GIB:'Гибралтар',MLT:'Мальта',CYP:'Кипр',EGY:'Египет',TUN:'Тунис',LBY:'Триполитания',CYR:'Киренаика',MAR:'Французский протекторат в Марокко',MOR:'Испанский протекторат в Марокко',IFN:'Сиди-Ифни',TDS:'Южные территории Алжира',XNM:'Нейтральный Морене',UKN:'Неопределённая территория',JMY:'Ян-Майен'};
 const compositeStates={AUSTRO_HUNGARY:{name:'Австро-Венгрия',main:'AUT',parts:['AUT','HUN','BIH']},RUSSIAN_EMPIRE:{name:'Российская империя',main:'RUS',parts:['RUS','POL','EST','LAT','LIT','UKR','BLR','GEO','ARM','AZE','KAZ','UZB','TKM','KGZ','TJK']}};
 const stateOverrides=(()=>{try{return JSON.parse(localStorage.getItem('wwi-state-overrides')||'{}')}catch(_){return {}}})();
-/* One-time migration: older builds could persist Hungary as an independent state
-   before the dual monarchy model was corrected. Preserve later legitimate changes. */
-if(!localStorage.getItem('wwi-hungary-status-migration-v1')){
- if(stateOverrides.HUN?.independent){
-  delete stateOverrides.HUN;
-  localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
- }
- localStorage.setItem('wwi-hungary-status-migration-v1','1');
+/* Keep Hungary inside the Dual Monarchy unless the simulation has actually
+   fired its 1918 independence event. This also repairs stale localStorage saves. */
+const savedEventsForStateRepair=(()=>{try{return JSON.parse(localStorage.getItem('wwi-event-state-v1')||'{}')}catch(_){return {}}})();
+if(stateOverrides.HUN?.independent&&!savedEventsForStateRepair.flags?.hungary_independent){
+ delete stateOverrides.HUN;
+ localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
 }
 const severedRelations=new Set();
 function stateParent(cid){if(stateOverrides[cid]?.independent)return cid;for(const [id,state] of Object.entries(compositeStates))if(state.parts.includes(cid))return id;return cid}
