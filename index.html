@@ -52,9 +52,9 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
 <script>
 const map=L.map('map',{zoomControl:true,preferCanvas:true,attributionControl:false}).setView([46,16],4);
 /* Пользовательская региональная карта отображается без внешней CARTO/OSM-подложки. */
-let colors={};let regions=[],countries=[],mapCities=[],regionLayer=L.featureGroup().addTo(map),cityLayer=L.layerGroup();let regionByCid={},regionLayers=[],selectedLayer=null,showNames=true,politicalMapMode=false;
+let colors={};let regions=[],countries=[],mapCities=[],regionLayer=L.featureGroup().addTo(map),cityLayer=L.layerGroup(),seaConnectionLayer=L.layerGroup().addTo(map);let regionByCid={},regionLayers=[],selectedLayer=null,showNames=true,politicalMapMode=false;
 const ru={DEU:'Германская империя',RUS:'Российская империя',TUR:'Османская империя',AUT:'Австрийская часть Австро-Венгрии',HUN:'Венгерская часть Австро-Венгрии',GBR:'Великобритания и Ирландия',FRA:'Французская республика',ITA:'Итальянское королевство',ESP:'Королевство Испания',PRT:'Португалия',NLD:'Нидерланды',BEL:'Бельгия',DNK:'Дания',NOR:'Норвегия',SWE:'Швеция',FIN:'Великое княжество Финляндское',GRC:'Греция',SRB:'Сербия',MNE:'Черногория',BGR:'Болгария',ROU:'Румыния',ALB:'Албания',BIH:'Босния и Герцеговина',POL:'Царство Польское',CHE:'Швейцария',LUX:'Люксембург',AND:'Андорра',MCO:'Монако',LIE:'Лихтенштейн',ICE:'Исландия',FAR:'Фарерские острова',GIB:'Гибралтар',MLT:'Мальта',CYP:'Кипр',EGY:'Египет',TUN:'Тунис',LBY:'Триполитания',CYR:'Киренаика',MAR:'Французский протекторат в Марокко',MOR:'Испанский протекторат в Марокко',IFN:'Сиди-Ифни',TDS:'Южные территории Алжира',XNM:'Нейтральный Морене',UKN:'Неопределённая территория',JMY:'Ян-Майен'};
-const compositeStates={AUSTRO_HUNGARY:{name:'Австро-Венгрия',main:'AUT',parts:['AUT','HUN','BIH']},RUSSIAN_EMPIRE:{name:'Российская империя',main:'RUS',parts:['RUS','POL','EST','LAT','LIT','UKR','BLR','GEO','ARM','AZE','KAZ','UZB','TKM','KGZ','TJK']}};
+const compositeStates={AUSTRO_HUNGARY:{name:'Австро-Венгрия',main:'AUT',parts:['AUT','HUN','BIH']},RUSSIAN_EMPIRE:{name:'Российская империя',main:'RUS',parts:['RUS','FIN','POL','EST','LAT','LIT','UKR','BLR','GEO','ARM','AZE','KAZ','UZB','TKM','KGZ','TJK']},BRITISH_CROWN:{name:'Британская корона',main:'GBR',parts:['GBR','GIB','MLT','CYP']},DANISH_REALM:{name:'Датское королевство',main:'DNK',parts:['DNK','ICE','FAR']}};
 const stateOverrides=(()=>{try{return JSON.parse(localStorage.getItem('wwi-state-overrides')||'{}')}catch(_){return {}}})();
 /* Keep Hungary inside the Dual Monarchy unless the simulation has actually
    fired its 1918 independence event. This also repairs stale localStorage saves. */
@@ -71,7 +71,7 @@ function countryName(cid,source){if(stateOverrides[cid]?.name)return stateOverri
 function politicalUnitLabel(cid){if(stateOverrides[cid]?.independent)return countryName(cid,sourceCountry[cid])+' • независимое государство';if(stateParent(cid)==='AUSTRO_HUNGARY'){const labels={AUT:'Австрия (главная часть)',HUN:'Венгрия (коронная часть)',BIH:'Босния и Герцеговина (кондоминиум)'};return labels[cid]||countryName(cid,sourceCountry[cid])}if(stateParent(cid)==='RUSSIAN_EMPIRE'){const labels={RUS:'Россия (главная часть империи)',POL:'Царство Польское (автономия)',EST:'Эстляндская губерния',LAT:'Лифляндия и Курляндия',LIT:'Литовские губернии',UKR:'Малороссийские и юго-западные губернии',BLR:'Белорусские губернии',GEO:'Кавказское наместничество',ARM:'Армянские губернии',AZE:'Бакинская и Елизаветпольская губернии',KAZ:'Степные области',UZB:'Туркестанский край',TKM:'Закаспийская область',KGZ:'Семиреченская область',TJK:'Памирский край'};return labels[cid]||'Имперская территория'}return countryName(cid,sourceCountry[cid])}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const WAR_SIDE_COLORS={attacker:'#a94f49',defender:'#477da5'};
-function countryWarSide(cid){for(const w of activeWars||[]){if(w.status!=='active')continue;const parent=stateParent(cid);const sideHas=(list)=>list?.includes(cid)||((parent==='AUSTRO_HUNGARY'||parent==='RUSSIAN_EMPIRE')&&list?.some(x=>stateParent(x)===parent));if(sideHas(w.attackerCids))return'attacker';if(sideHas(w.defenderCids))return'defender'}return null}
+function countryWarSide(cid){for(const w of activeWars||[]){if(w.status!=='active')continue;const parent=stateParent(cid);const sideHas=list=>list?.some(x=>x===cid||stateParent(x)===parent);if(sideHas(w.attackerCids))return'attacker';if(sideHas(w.defenderCids))return'defender'}return null}
 function politicalCountryColor(cid){return stateOverrides[cid]?.color||colors[cid]||'#969696'}
 function featureColor(f){const cid=f.properties.cid;if(politicalMapMode)return politicalCountryColor(cid);const side=countryWarSide(cid);return side?WAR_SIDE_COLORS[side]:'#969696'}
 function styleRegion(f){return{color:'#4b5355',weight:.65,opacity:.92,fillColor:featureColor(f),fillOpacity:.78}}
@@ -119,7 +119,7 @@ async function dbGet(){const db=await openDB();return new Promise((resolve,rejec
 async function dbPut(value){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('maps','readwrite');tx.objectStore('maps').put(value,'europe');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 function isInTheatre(p){const x=Number(p.cx),y=Number(p.cy);const europe=x>=-25&&x<=56&&y>=34&&y<=73;const asia=x>=25&&x<=180&&y>=-12&&y<=82;const northAfrica=x>=-20&&x<=40&&y>=0&&y<34;return europe||asia||northAfrica}
 function theatreCity(f){const c=f.geometry?.coordinates||[];if(c.length<2)return false;const x=c[0],y=c[1];return (x>=-25&&x<=56&&y>=34&&y<=73)||(x>=25&&x<=180&&y>=-12&&y<=82)||(x>=-20&&x<=40&&y>=0&&y<34)}
-async function displayMapData(data){regionLayer.clearLayers();cityLayer.clearLayers();regionByCid={};regionLayers=[];selectedLayer=null;regions=data.regions||[];countries=data.countries||[];mapCities=data.cities||[];sourceCountry={};colors={};countries.forEach(p=>{sourceCountry[p.cid]=p.name||p.cid;colors[p.cid]=p.color||'#9b9b91'});if(regionByCid.HUN||regions.some(f=>f.properties?.cid==='HUN'))colors.HUN='#f2f2f2';regions.forEach(addRegion);mapCities.forEach(addCity);buildList();populateWarSelectors();document.getElementById('loading').style.display='none';map.fitBounds([[-12,-25],[82,180]],{padding:[8,8]});const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first);}
+async function displayMapData(data){regionLayer.clearLayers();cityLayer.clearLayers();seaConnectionLayer.clearLayers();adjacencyGraph=null;adjacencyPromise=null;seaConnectionPairs=new Set();regionByCid={};regionLayers=[];selectedLayer=null;regions=data.regions||[];countries=data.countries||[];mapCities=data.cities||[];sourceCountry={};colors={};countries.forEach(p=>{sourceCountry[p.cid]=p.name||p.cid;colors[p.cid]=p.color||'#9b9b91'});if(regionByCid.HUN||regions.some(f=>f.properties?.cid==='HUN'))colors.HUN='#f2f2f2';regions.forEach(addRegion);mapCities.forEach(addCity);buildList();populateWarSelectors();document.getElementById('loading').style.display='none';map.fitBounds([[-12,-25],[82,180]],{padding:[8,8]});const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first);}
 async function importMapFile(file){document.getElementById('loading').textContent='Читаю архив LOT4…';const zip=await JSZip.loadAsync(file);const read=async n=>{const f=zip.file(n);if(!f)throw Error('В архиве отсутствует '+n);return JSON.parse(await f.async('string'))};const [r,c,city]=await Promise.all([read('region_simple.json'),read('country_simple.json'),read('city.json')]);const countries=(c.features||[]).map(f=>f.properties||{});const meta=Object.fromEntries(countries.map(p=>[p.cid,p]));const regions=(r.features||[]).filter(f=>isInTheatre(f.properties||{})).map(f=>{const p=f.properties||{},m=meta[p.cid]||{};return {...f,properties:{...p,countryName:m.name||p.cid,countryColor:m.color||'#9b9b91'}}});const data={regions,countries,cities:(city.features||[]).filter(theatreCity)};await dbPut(data);document.getElementById('loading').textContent='Карта загружена';await displayMapData(data)}
 
 const STANDARD_MAP_URL='./Lungs%20of%20Tungsten%20IV%3A%20The%20Great%20War.map';
@@ -314,6 +314,7 @@ let battleLog=readLocalJSON('wwi-battle-log-v1',[]);
 let savedRegionControl=readLocalJSON(CONTROL_STORAGE_KEY,{});
 let adjacencyGraph=null;
 let adjacencyPromise=null;
+let seaConnectionPairs=new Set();
 let selectedMilitaryState='';
 function persistMilitary(){localStorage.setItem(MILITARY_STORAGE_KEY,JSON.stringify(militaryStates));localStorage.setItem(WAR_STORAGE_KEY,JSON.stringify(activeWars));localStorage.setItem('wwi-battle-log-v1',JSON.stringify(battleLog.slice(-40)));localStorage.setItem(CONTROL_STORAGE_KEY,JSON.stringify(savedRegionControl))}
 function stableRegionKey(f,index){const p=f.properties||{};return p._wwiKey||[p.cid,p.name||'',Number(p.cx||0).toFixed(3),Number(p.cy||0).toFixed(3),index??''].join('|')}
@@ -376,7 +377,7 @@ function renderMilitaryPanel(){
 }
 document.getElementById('military-country')?.addEventListener('change',e=>{selectedMilitaryState=e.target.value;renderMilitaryPanel()});
 function allSideRegionCids(war,side){return side==='attacker'?war.attackerCids:war.defenderCids}
-function ownerSide(war,cid){if(war.attackerCids.includes(cid))return'attacker';if(war.defenderCids.includes(cid))return'defender';return null}
+function ownerSide(war,cid){const parent=stateParent(cid),has=list=>list?.some(x=>x===cid||stateParent(x)===parent);if(has(war.attackerCids))return'attacker';if(has(war.defenderCids))return'defender';return null}
 function regionBounds(f){try{return turf.bbox(f)}catch(_){return null}}
 function bboxOverlap(a,b){return a&&b&&a[0]<=b[2]+.0005&&a[2]+.0005>=b[0]&&a[1]<=b[3]+.0005&&a[3]+.0005>=b[1]}
 async function buildAdjacencyGraph(){
@@ -403,6 +404,41 @@ async function buildAdjacencyGraph(){
    if(!a||!b||!bboxOverlap(a.bbox,b.bbox))continue;
     try{if(turf.booleanIntersects(a.feature,b.feature)){graph.get(i).push(j);graph.get(j).push(i)}}catch(_){}
   }
+  seaConnectionPairs=new Set();
+  seaConnectionLayer.clearLayers();
+  const center=layer=>{const c=turf.centroid(layer.feature).geometry.coordinates;return[c[1],c[0]]};
+  const distance=(a,b)=>{const rad=v=>v*Math.PI/180,R=6371,lat1=rad(a[0]),lat2=rad(b[0]),dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]);const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+  const addSeaConnection=(i,j,label)=>{
+   if(i===j||!graph.has(i)||!graph.has(j))return;
+   const key=i<j?i+','+j:j+','+i;if(seaConnectionPairs.has(key))return;
+   seaConnectionPairs.add(key);graph.get(i).push(j);graph.get(j).push(i);
+   L.polyline([center(regionLayers[i]),center(regionLayers[j])],{color:'#e4c77e',weight:2,opacity:.9,dashArray:'7 7',lineCap:'round',interactive:true})
+    .bindTooltip('Морской переход: '+label+' • высадка затруднена',{sticky:true}).addTo(seaConnectionLayer);
+  };
+  const components=[],seen=new Set();
+  for(let start=0;start<regionLayers.length;start++){
+   if(seen.has(start))continue;
+   const ids=[],queue=[start];seen.add(start);
+   while(queue.length){const i=queue.pop();ids.push(i);for(const j of graph.get(i)||[])if(!seen.has(j)){seen.add(j);queue.push(j)}}
+   const area=ids.reduce((sum,i)=>{try{return sum+turf.area(regionLayers[i].feature)}catch(_){return sum}},0);
+   components.push({ids,area});
+  }
+  const mainland=components.reduce((best,c)=>!best||c.area>best.area?c:best,null);
+  for(const component of components){
+   if(component===mainland||component.area>350000000000)continue;
+   let best=null,bestDistance=Infinity;
+   for(const i of component.ids)for(const j of mainland.ids){const d=distance(center(regionLayers[i]),center(regionLayers[j]));if(d<bestDistance){bestDistance=d;best=[i,j]}}
+   if(best&&bestDistance<1800)addSeaConnection(best[0],best[1],'остров — материк');
+  }
+  const connectCountries=(from,to,label)=>{
+   const a=regionByCid[from]||[],b=regionByCid[to]||[];let best=null,bestDistance=Infinity;
+   for(const la of a)for(const lb of b){const i=regionLayers.indexOf(la),j=regionLayers.indexOf(lb);if(i<0||j<0)continue;const d=distance(center(la),center(lb));if(d<bestDistance){bestDistance=d;best=[i,j]}}
+   if(best&&bestDistance<1800)addSeaConnection(best[0],best[1],label);
+  };
+  connectCountries('ITA','ALB','Италия — Албания');
+  connectCountries('DNK','SWE','Дания — Швеция');
+  connectCountries('DNK','NOR','Дания — Норвегия');
+  connectCountries('SWE','POL','Швеция — польское побережье');
   adjacencyGraph=graph;
   return graph;
  })();
@@ -499,7 +535,7 @@ function currentFrontEdges(war,graph){
  const edges=[];
  for(const [i,neighbors] of graph){
   const a=regionLayers[i];if(!a)continue;const sa=ownerSide(war,a.feature.properties.cid);if(!sa)continue;
-  for(const j of neighbors){if(j<=i)continue;const b=regionLayers[j];if(!b)continue;const sb=ownerSide(war,b.feature.properties.cid);if(!sb||sa===sb)continue;edges.push({a,b,attacker:sa==='attacker'?a:b,defender:sa==='defender'?a:b})}
+  for(const j of neighbors){if(j<=i)continue;const b=regionLayers[j];if(!b)continue;const sb=ownerSide(war,b.feature.properties.cid);if(!sb||sa===sb)continue;edges.push({a,b,attacker:sa==='attacker'?a:b,defender:sa==='defender'?a:b,seaCrossing:seaConnectionPairs.has(i+','+j)})}
  }
  return edges;
 }
@@ -524,7 +560,7 @@ function runBattle(war,edge){
  const layerIndex=layer=>regionLayers.indexOf(layer);
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
- const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.54;if(k==='FRA')modifier*=1.12;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65}let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
+ const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.54;if(k==='FRA')modifier*=1.12;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65}if(edge.seaCrossing&&side===attackSide)value*=.62;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
  const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
