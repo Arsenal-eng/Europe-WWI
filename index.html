@@ -354,6 +354,7 @@ function getMilitaryState(key){
   const weekly=base?.weekly??Math.max(2,Math.round(max*.025));
   militaryStates[key]={maxMobilization:max,fielded:Math.min(max,standing),mobilizationPerWeek:weekly,casualties:0,territoryCaptured:0,modernization:base?.modern??.45,artillery:base?.artillery??.4,startedMobilizing:false};
  }
+ if(key==='RUSSIAN_EMPIRE'&&militaryStates[key].supply===undefined)militaryStates[key].supply=1;
  return militaryStates[key];
 }
 function initializeMilitaryStates(){
@@ -383,7 +384,7 @@ function renderMilitaryPanel(){
  put('mil-reserve',fmtThousands(Math.max(0,s.maxMobilization-s.fielded-s.casualties)));
  put('mil-territory',fmtThousands(s.territoryCaptured));
  const wars=activeWars.filter(w=>w.status==='active'&&(w.attackerState===key||w.defenderState===key));
- put('military-status',wars.length?'В войне: '+wars.map(w=>w.name).join('; '):(s.startedMobilizing?'Мобилизация продолжается; активных войн сейчас нет.':'Ожидание войны. Мирная армия учтена, резерв не призван.'));
+ put('military-status',key==='RUSSIAN_EMPIRE'?'Снабжение: '+Math.round(Number(s.supply??1)*100)+'%. '+(Number(s.supply??1)<.62?'КРИЗИС СНАБЖЕНИЯ И ТРАНСПОРТА: армия теряет темп и вынуждена отходить. ':Number(s.supply??1)<.9?'Железные дороги и подвоз боеприпасов перегружены. ':'')+(wars.length?'В войне: '+wars.map(w=>w.name).join('; '):''):(wars.length?'В войне: '+wars.map(w=>w.name).join('; '):(s.startedMobilizing?'Мобилизация продолжается; активных войн сейчас нет.':'Ожидание войны. Мирная армия учтена, резерв не призван.')));
  const situation=document.getElementById('front-situation');
  if(situation){
   const reports=activeWars.filter(w=>w.status==='active'&&(sideMilitaryKeys(w,'attacker').includes(key)||sideMilitaryKeys(w,'defender').includes(key))).map(w=>{
@@ -528,9 +529,25 @@ function startMilitaryWar(record){
  }).catch(e=>updateMilitaryStatus('Ошибка построения фронта: '+e.message));
 }
 function updateMilitaryStatus(message){const el=document.getElementById('military-status');if(el)el.textContent=message}
+function russianSupplyForDate(date){
+ const t=date instanceof Date?date:new Date(date||currentGameDate());
+ const start=Date.UTC(1915,4,1),collapseEnd=Date.UTC(1915,8,1),recoveryEnd=Date.UTC(1916,11,31),now=t.getTime();
+ if(now<start)return 1;
+ if(now<=collapseEnd)return 1-.52*((now-start)/(collapseEnd-start));
+ if(now<=recoveryEnd)return .48+.17*((now-collapseEnd)/(recoveryEnd-collapseEnd));
+ return .65;
+}
+function updateRussianLogistics(date){
+ const s=getMilitaryState('RUSSIAN_EMPIRE'),target=russianSupplyForDate(date);
+ // Снабжение ухудшается постепенно, а не телепортируется к историческому кризису.
+ s.supply=Math.min(Number(s.supply??1),target);
+ s.supply=Math.max(.42,Math.min(1,s.supply));
+ return s.supply;
+}
 function mobilizeOneWeek(key){
  const s=getMilitaryState(key);if(!s.startedMobilizing)return 0;
- const added=Math.min(s.mobilizationPerWeek,Math.max(0,s.maxMobilization-s.fielded-s.casualties));
+ const transport=key==='RUSSIAN_EMPIRE'?Math.max(.45,Number(s.supply??1)):1;
+ const added=Math.min(Math.round(s.mobilizationPerWeek*transport),Math.max(0,s.maxMobilization-s.fielded-s.casualties));
  s.fielded+=added;return added;
 }
 function changeRegionOwner(layer,newCid){
@@ -649,12 +666,12 @@ function runBattle(war,edge){
  const layerIndex=layer=>regionLayers.indexOf(layer);
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
- const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.54;if(k==='FRA')modifier*=1.12;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65}if(side===attackSide&&isMountainRegion(target.feature))value*=.58;if(edge.seaCrossing&&side===attackSide)value*=.62;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
+ const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.54;if(k==='FRA')modifier*=1.12;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;const supply=k==='RUSSIAN_EMPIRE'?Number(s.supply??1):1;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier*supply*(k==='RUSSIAN_EMPIRE'&&side===attackSide&&currentGameDate().getUTCFullYear()===1914?1.18:1)},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65}if(side===attackSide&&isMountainRegion(target.feature))value*=.58;if(edge.seaCrossing&&side===attackSide)value*=.62;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
  const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
  if(won){captured=target.feature.properties.name||'провинция';/* Territory goes to the country whose troops actually attacked this border, not the war's original primary belligerent. Coalition wars can contain many countries. */const winningFrontLayer=counterattack?edge.defender:edge.attacker;const newOwner=winningFrontLayer?.feature?.properties?.cid;if(newOwner&&changeRegionOwner(target,newOwner))getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
- const mountainNote=isMountainRegion(target.feature)?' • горный участок: наступление ×0,58, оборона ×1,85':'';const text=(won?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+mountainNote+'; потери стороны наступления '+fmtThousands(aLoss)+' тыс., обороны '+fmtThousands(dLoss)+' тыс.'+(captured?'; провинция занята':'');
+ const mountainNote=isMountainRegion(target.feature)?' • горный участок: наступление ×0,58, оборона ×1,85':'';const russianSupplyNote=(war.attackerState==='RUSSIAN_EMPIRE'||war.defenderState==='RUSSIAN_EMPIRE')?' • снабжение русской армии '+Math.round(getMilitaryState('RUSSIAN_EMPIRE').supply*100)+'%'+(getMilitaryState('RUSSIAN_EMPIRE').supply<.62?' — кризис транспорта, Великое отступление':''):'';const text=(won?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+mountainNote+'; потери стороны наступления '+fmtThousands(aLoss)+' тыс., обороны '+fmtThousands(dLoss)+' тыс.'+russianSupplyNote+(captured?'; провинция занята':'');
  battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});return{attackerWins:won,aLoss,dLoss,captured,counterattack}
 }
 async function processMilitaryWeek(event){
@@ -662,6 +679,7 @@ async function processMilitaryWeek(event){
  let graph;try{graph=await buildAdjacencyGraph()}catch(e){updateMilitaryStatus(e.message);return}
  for(const war of activeWars.filter(w=>w.status==='active')){
   war.weeks++;
+  updateRussianLogistics(event?.date||currentGameDate());
   sideMilitaryKeys(war,'attacker').forEach(mobilizeOneWeek);sideMilitaryKeys(war,'defender').forEach(mobilizeOneWeek);
   const edges=currentFrontEdges(war,graph);
   if(!edges.length){war.lastFrontCheck='Нет общей сухопутной границы';continue}
