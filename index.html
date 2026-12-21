@@ -59,10 +59,9 @@ const stateOverrides=(()=>{try{return JSON.parse(localStorage.getItem('wwi-state
 /* Keep Hungary inside the Dual Monarchy unless the simulation has actually
    fired its 1918 independence event. This also repairs stale localStorage saves. */
 const savedEventsForStateRepair=(()=>{try{return JSON.parse(localStorage.getItem('wwi-event-state-v1')||'{}')}catch(_){return {}}})();
-if(stateOverrides.HUN?.independent&&!savedEventsForStateRepair.flags?.hungary_independent){
- delete stateOverrides.HUN;
- localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
-}
+const compositeIndependenceFlags={HUN:'hungary_independent',FIN:'finland_independent'};
+for(const cid of ['HUN','FIN','GIB','MLT','CYP','ICE','FAR'])if(stateOverrides[cid]?.independent&&!savedEventsForStateRepair.flags?.[compositeIndependenceFlags[cid]])delete stateOverrides[cid];
+if(['HUN','FIN','GIB','MLT','CYP','ICE','FAR'].some(cid=>!savedEventsForStateRepair.flags?.[compositeIndependenceFlags[cid]]))localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
 const severedRelations=new Set();
 function stateParent(cid){if(stateOverrides[cid]?.independent)return cid;for(const [id,state] of Object.entries(compositeStates))if(state.parts.includes(cid))return id;return cid}
 function stateParts(parent){if(compositeStates[parent])return compositeStates[parent].parts.filter(cid=>Object.keys(regionByCid).includes(cid)&&!stateOverrides[cid]?.independent);return Object.keys(regionByCid).filter(cid=>stateParent(cid)===parent)}
