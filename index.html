@@ -414,21 +414,46 @@ async function buildAdjacencyGraph(){
    L.polyline([center(regionLayers[i]),center(regionLayers[j])],{color:'#e4c77e',weight:2,opacity:.9,dashArray:'7 7',lineCap:'round',interactive:true})
     .bindTooltip('Морской переход: '+label+' • высадка затруднена',{sticky:true}).addTo(seaConnectionLayer);
   };
-  const components=[],seen=new Set();
+  const components=[],componentOf=new Map(),seen=new Set();
   for(let start=0;start<regionLayers.length;start++){
    if(seen.has(start))continue;
    const ids=[],queue=[start];seen.add(start);
    while(queue.length){const i=queue.pop();ids.push(i);for(const j of graph.get(i)||[])if(!seen.has(j)){seen.add(j);queue.push(j)}}
+   const componentIndex=components.length;
+   for(const id of ids)componentOf.set(id,componentIndex);
    const area=ids.reduce((sum,i)=>{try{return sum+turf.area(regionLayers[i].feature)}catch(_){return sum}},0);
    components.push({ids,area});
   }
   const mainland=components.reduce((best,c)=>!best||c.area>best.area?c:best,null);
+  // Every province on a disconnected island gets several nearby sea approaches.
+  // Search all other land components, not just the largest mainland: this prevents
+  // small islands such as the Isle of Man from being linked to distant Belgium.
   for(const component of components){
    if(component===mainland||component.area>350000000000)continue;
-   let best=null,bestDistance=Infinity;
-   for(const i of component.ids)for(const j of mainland.ids){const d=distance(center(regionLayers[i]),center(regionLayers[j]));if(d<bestDistance){bestDistance=d;best=[i,j]}}
-   if(best&&bestDistance<1800)addSeaConnection(best[0],best[1],'остров — материк');
+   for(const i of component.ids){
+    const candidates=[];
+    for(let j=0;j<regionLayers.length;j++){
+     if(componentOf.get(j)===componentOf.get(i))continue;
+     const d=distance(center(regionLayers[i]),center(regionLayers[j]));
+     if(d<1200)candidates.push({j,d});
+    }
+    candidates.sort((a,b)=>a.d-b.d);
+    for(const candidate of candidates.slice(0,3))addSeaConnection(i,candidate.j,'островная провинция — ближайший берег');
+   }
   }
+  const nearestRegion=(lat,lon,exclude)=>{
+   let best=-1,bestDistance=Infinity;
+   for(let i=0;i<regionLayers.length;i++){
+    if(exclude?.has(i))continue;
+    const d=distance([lat,lon],center(regionLayers[i]));
+    if(d<bestDistance){bestDistance=d;best=i}
+   }
+   return best;
+  };
+  const connectPoints=(a,b,label)=>{
+   const i=nearestRegion(a[0],a[1]),j=nearestRegion(b[0],b[1],new Set([i]));
+   if(i>=0&&j>=0)addSeaConnection(i,j,label);
+  };
   const connectCountries=(from,to,label)=>{
    const a=regionByCid[from]||[],b=regionByCid[to]||[];let best=null,bestDistance=Infinity;
    for(const la of a)for(const lb of b){const i=regionLayers.indexOf(la),j=regionLayers.indexOf(lb);if(i<0||j<0)continue;const d=distance(center(la),center(lb));if(d<bestDistance){bestDistance=d;best=[i,j]}}
@@ -438,6 +463,11 @@ async function buildAdjacencyGraph(){
   connectCountries('DNK','SWE','Дания — Швеция');
   connectCountries('DNK','NOR','Дания — Норвегия');
   connectCountries('SWE','POL','Швеция — польское побережье');
+  // Eastern Mediterranean and Black Sea amphibious approaches.
+  connectPoints([35.0,33.0],[31.2,29.9],'Кипр — северная Африка (Египет)');
+  connectPoints([35.2,24.9],[35.0,33.0],'Крит — Кипр');
+  connectPoints([35.2,24.9],[32.5,20.5],'Крит — северная Африка (Ливия)');
+  connectPoints([44.7,33.5],[41.3,36.3],'Крым — северная Турция');
   adjacencyGraph=graph;
   return graph;
  })();
