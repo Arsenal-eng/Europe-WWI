@@ -206,7 +206,7 @@ function gameClockFrame(now){
    emittedGameWeeks++;
    window.dispatchEvent(new CustomEvent('wwi:week',{detail:{week:emittedGameWeeks,date:new Date(GAME_START_UTC+emittedGameWeeks*7*86400000),gameDays:emittedGameWeeks*7}}));
   }
-  renderGameClock();
+  renderGameClock();processCustomEvents(currentGameDate());
  }
  requestAnimationFrame(gameClockFrame);
 }
