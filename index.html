@@ -75,6 +75,27 @@ function selectRegion(f,l){if(selectedLayer)selectedLayer.setStyle(styleRegion(s
 let sourceCountry={};
 function addRegion(f){const layer=L.geoJSON(f,{style:styleRegion,onEachFeature:(feature,l)=>{l.feature=feature;l.on('click',()=>selectRegion(feature,l));l.bindTooltip(escapeHtml(feature.properties.name||'Регион'),{sticky:true,opacity:.9});}});layer.feature=f;layer.addTo(regionLayer);regionLayers.push(layer);if(!regionByCid[f.properties.cid])regionByCid[f.properties.cid]=[];regionByCid[f.properties.cid].push(layer);}
 function addCity(f){const p=f.properties||{},c=f.geometry.coordinates;const m=L.circleMarker([c[1],c[0]],{radius:2.5,color:'#27333a',weight:1,fillColor:'#f6e5b7',fillOpacity:.95});m.bindTooltip(escapeHtml(p.label||'Город'));cityLayer.addLayer(m)}
+function cityDefenseClass(region){
+ if(typeof turf==='undefined'||!turf.booleanPointInPolygon)return 'none';
+ let important=false;
+ for(const city of mapCities){
+  const coords=city.geometry?.coordinates;if(!Array.isArray(coords)||coords.length<2)continue;
+  let inside=false;try{inside=turf.booleanPointInPolygon(turf.point(coords),region)}catch(_){}
+  if(!inside)continue;
+  const p=city.properties||{};
+  const truthy=v=>v===true||v===1||String(v||'').toLowerCase()==='yes'||String(v||'').toLowerCase()==='true';
+  const capital=truthy(p.capital)||truthy(p.is_capital)||truthy(p.isCapital)||truthy(p.capital_city)||String(p.type||p.status||'').toLowerCase().includes('capital')||String(p.kind||'').toLowerCase().includes('capital');
+  if(capital)return 'capital';
+  const population=Number(p.population||p.pop||p.population_total||0);
+  const importance=Number(p.importance||p.rank||p.level||0);
+  if(truthy(p.important)||truthy(p.is_important)||truthy(p.major)||population>=100000||importance>=2)important=true;
+ }
+ return important?'important':'none';
+}
+function regionDefenseMultiplier(region){
+ const kind=cityDefenseClass(region);
+ return kind==='capital'?3.5:kind==='important'?2:1;
+}
 function buildList(){const list=document.getElementById('country-list');list.innerHTML='';const groups={};Object.keys(regionByCid).forEach(cid=>{const key=stateParent(cid);if(!groups[key])groups[key]={cid:key,cids:[],count:0,name:countryName(cid,sourceCountry[cid])};groups[key].cids.push(cid);groups[key].count+=regionByCid[cid].length});const entries=Object.values(groups).sort((a,b)=>a.name.localeCompare(b.name,'ru'));entries.forEach(x=>{const el=document.createElement('div');el.className='country';el.dataset.search=(x.name+' '+x.cids.join(' ')).toLowerCase();el.innerHTML='<span>'+escapeHtml(x.name)+'</span><small>'+x.count+' регионов</small>';el.onclick=()=>{const ls=x.cids.flatMap(cid=>regionByCid[cid]||[]);if(!ls.length)return;let b=L.latLngBounds([]);ls.forEach(l=>b.extend(l.getBounds()));map.fitBounds(b,{padding:[18,18],maxZoom:6});const first=ls[0];selectRegion(first.feature,first);document.querySelectorAll('.country').forEach(n=>n.classList.remove('active'));el.classList.add('active')};list.appendChild(el)});document.getElementById('country-count').textContent=Object.keys(regionByCid).length;document.getElementById('region-count').textContent=regions.length;}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('europe1914-lot4',1);req.onupgradeneeded=()=>req.result.createObjectStore('maps');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function dbGet(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction('maps','readonly'),r=tx.objectStore('maps').get('europe');r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})}
@@ -486,7 +507,7 @@ function runBattle(war,edge){
  const layerIndex=layer=>regionLayers.indexOf(layer);
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
- const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.68;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier},0);if(side===defendSide&&target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
+ const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.78;if(k==='TUR')modifier*=.68;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.65}let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
  const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.12,won=Math.random()<as/(as+ds),intensity=.008+Math.random()*.018;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
