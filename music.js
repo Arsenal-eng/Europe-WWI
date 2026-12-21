@@ -1,11 +1,6 @@
 (()=> {
  const tracks = [
   {
-   title: 'Прощание славянки',
-   subtitle: 'Марш Василия Агапкина • 1912',
-   url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Farewell_of_Slavianka.ogg'
-  },
-  {
    title: 'Интернационал',
    subtitle: 'Гимн РСФСР в 1918–1943 годах • инструментальная запись 1977 года',
    url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/The_Internationale_%281977_instrumental%29.ogg'
@@ -16,11 +11,15 @@
    url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/%22Shumi_Maritsa%21%22_Orchestral_Instrumental_version.ogg'
   },
   {
+   title: 'Прощание славянки',
+   subtitle: 'Марш Василия Агапкина • 1912',
+   url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Farewell_of_Slavianka.ogg'
+  },
+  {
    title: 'My, Pierwsza Brygada',
    subtitle: 'Польская легионерская песня • архивное исполнение Станислава Ратольда, до 1926 года',
    url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Stanis%C5%82aw_Ratold_-_My_pierwsza_brygada.ogg'
-  }
- ];
+  };
  const style = document.createElement('style');
  style.textContent = `
  #wwi-music-player{position:fixed;z-index:1200;right:14px;bottom:14px;width:min(310px,calc(100vw - 28px));background:#17232df2;border:1px solid #536575;box-shadow:0 3px 14px #0008;color:#e8e4d8;padding:10px 12px;font:12px Arial,sans-serif}
