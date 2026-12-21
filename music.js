@@ -1,6 +1,16 @@
 (()=> {
  const tracks = [
   {
+   title: 'Прощание славянки',
+   subtitle: 'Марш Василия Агапкина • 1912',
+   url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Farewell_of_Slavianka.ogg'
+  },
+  {
+   title: 'Интернационал',
+   subtitle: 'Гимн РСФСР в 1918–1943 годах • инструментальная запись 1977 года',
+   url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/The_Internationale_%281977_instrumental%29.ogg'
+  },
+  {
    title: 'Шуми Марица',
    subtitle: 'Болгарский национальный марш • запись 1910-х',
    url: 'https://commons.wikimedia.org/wiki/Special:Redirect/file/Marko_Ne%C5%A1i%C4%87_Shumi_Maritsa.ogg'
@@ -29,7 +39,7 @@
  const box = document.createElement('section');
  box.id = 'wwi-music-player';
  box.setAttribute('aria-label','Фоновая музыка');
- box.innerHTML = '<div class="music-top"><div style="min-width:0"><div class="music-title" id="wwi-track-title">Музыка EUROPE 1914</div><div class="music-sub" id="wwi-track-sub">Два исторических марша в ротации</div></div><span aria-hidden="true">♫</span></div><div class="music-controls"><button id="wwi-music-toggle" type="button">▶ Играть</button><button id="wwi-music-next" type="button" aria-label="Следующая композиция">⏭</button><label style="display:flex;align-items:center;gap:4px;color:#9eabb0">Громкость <input class="music-volume" id="wwi-music-volume" type="range" min="0" max="1" step="0.05" value="0.35"></label><span class="music-status" id="wwi-music-status">Выключено</span></div>';
+ box.innerHTML = '<div class="music-top"><div style="min-width:0"><div class="music-title" id="wwi-track-title">Музыка EUROPE 1914</div><div class="music-sub" id="wwi-track-sub">Четыре исторические композиции в ротации</div></div><span aria-hidden="true">♫</span></div><div class="music-controls"><button id="wwi-music-toggle" type="button">▶ Играть</button><button id="wwi-music-next" type="button" aria-label="Следующая композиция">⏭</button><label style="display:flex;align-items:center;gap:4px;color:#9eabb0">Громкость <input class="music-volume" id="wwi-music-volume" type="range" min="0" max="1" step="0.05" value="0.35"></label><span class="music-status" id="wwi-music-status">Выключено</span></div>';
  document.body.appendChild(box);
  const audio = new Audio();
  audio.preload = 'none';
