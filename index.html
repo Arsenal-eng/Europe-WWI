@@ -55,7 +55,7 @@ const map=L.map('map',{zoomControl:true,preferCanvas:true,attributionControl:fal
 /* Пользовательская региональная карта отображается без внешней CARTO/OSM-подложки. */
 let colors={};let regions=[],countries=[],mapCities=[],regionLayer=L.featureGroup().addTo(map),cityLayer=L.layerGroup(),seaConnectionLayer=L.layerGroup().addTo(map);let regionByCid={},regionLayers=[],selectedLayer=null,showNames=true,politicalMapMode=false;
 const ru={DEU:'Германская империя',RUS:'Российская империя',TUR:'Османская империя',AUT:'Австрийская часть Австро-Венгрии',HUN:'Венгерская часть Австро-Венгрии',GBR:'Великобритания и Ирландия',FRA:'Французская республика',ITA:'Итальянское королевство',ESP:'Королевство Испания',PRT:'Португалия',NLD:'Нидерланды',BEL:'Бельгия',DNK:'Дания',NOR:'Норвегия',SWE:'Швеция',FIN:'Великое княжество Финляндское',GRC:'Греция',SRB:'Сербия',MNE:'Черногория',BGR:'Болгария',ROU:'Румыния',ALB:'Албания',BIH:'Босния и Герцеговина',POL:'Царство Польское',CHE:'Швейцария',LUX:'Люксембург',AND:'Андорра',MCO:'Монако',LIE:'Лихтенштейн',ICE:'Исландия',FAR:'Фарерские острова',GIB:'Гибралтар',MLT:'Мальта',CYP:'Кипр',EGY:'Египет',TUN:'Тунис',LBY:'Триполитания',CYR:'Киренаика',MAR:'Французский протекторат в Марокко',MOR:'Испанский протекторат в Марокко',IFN:'Сиди-Ифни',TDS:'Южные территории Алжира',XNM:'Нейтральный Морене',UKN:'Неопределённая территория',JMY:'Ян-Майен'};
-const compositeStates={AUSTRO_HUNGARY:{name:'Австро-Венгрия',main:'AUT',parts:['AUT','HUN','BIH']},RUSSIAN_EMPIRE:{name:'Российская империя',main:'RUS',parts:['RUS','FIN','POL','EST','LAT','LIT','UKR','BLR','GEO','ARM','AZE','KAZ','UZB','TKM','KGZ','TJK']},BRITISH_CROWN:{name:'Британская корона',main:'GBR',parts:['GBR','GIB','MLT','CYP']},DANISH_REALM:{name:'Датское королевство',main:'DNK',parts:['DNK','ICE','FAR']}};
+const compositeStates={AUSTRO_HUNGARY:{name:'Австро-Венгрия',main:'AUT',parts:['AUT','HUN','BIH','CZE','SVK','DAL','HER']},RUSSIAN_EMPIRE:{name:'Российская империя',main:'RUS',parts:['RUS','FIN','POL','EST','LAT','LIT','UKR','BLR','GEO','ARM','AZE','KAZ','UZB','TKM','KGZ','TJK']},BRITISH_CROWN:{name:'Британская корона',main:'GBR',parts:['GBR','IRL','GIB','MLT','CYP']},DANISH_REALM:{name:'Датское королевство',main:'DNK',parts:['DNK','ICE','FAR']}};
 const stateOverrides=(()=>{try{return JSON.parse(localStorage.getItem('wwi-state-overrides')||'{}')}catch(_){return {}}})();
 /* Keep Hungary inside the Dual Monarchy unless the simulation has actually
    fired its 1918 independence event. This also repairs stale localStorage saves. */
@@ -247,7 +247,7 @@ function declareTestWar(attackerCid,defenderCid){
   const main=stateMainPart(attackerParent);
   if(attackerCid===main)return {error:'Главная часть государства не может объявить независимость от собственной составной части. Выберите другую, не главную часть.'};
   const parentName=compositeStates[attackerParent]?.name||countryName(attackerCid,sourceCountry[attackerCid]);
-  const defaultNames={HUN:'Королевство Венгрия',BIH:'Босния и Герцеговина',POL:'Королевство Польское',EST:'Эстонская республика',LAT:'Латвийская республика',LIT:'Литовская республика',UKR:'Украинская Народная Республика',BLR:'Белорусская Народная Республика',GEO:'Грузинская республика',ARM:'Республика Армения',AZE:'Азербайджанская республика',KAZ:'Алашская автономия',UZB:'Туркестанская республика',TKM:'Туркменская республика',KGZ:'Киргизская автономия',TJK:'Таджикская республика'};
+  const defaultNames={HUN:'Королевство Венгрия',BIH:'Босния и Герцеговина',CZE:'Чешская республика',SVK:'Словацкая республика',DAL:'Далматинская республика',HER:'Республика Герцеговина',IRL:'Ирландская республика',POL:'Королевство Польское',EST:'Эстонская республика',LAT:'Латвийская республика',LIT:'Литовская республика',UKR:'Украинская Народная Республика',BLR:'Белорусская Народная Республика',GEO:'Грузинская республика',ARM:'Республика Армения',AZE:'Азербайджанская республика',KAZ:'Алашская автономия',UZB:'Туркестанская республика',TKM:'Туркменская республика',KGZ:'Киргизская автономия',TJK:'Таджикская республика'};
   const rebelName=defaultNames[attackerCid]||('Независимая '+(ru[attackerCid]||sourceCountry[attackerCid]||attackerCid));
   const rebelColors={HUN:'#4d8b63',BIH:'#4b78a8',POL:'#b36b45'};
   stateOverrides[attackerCid]={independent:true,name:rebelName,color:rebelColors[attackerCid]||'#8a5d9b'};
@@ -278,7 +278,7 @@ document.getElementById('force-war').addEventListener('click',()=>{
 });
 
 document.getElementById('run-independence-test').addEventListener('click',()=>{
- const candidates=['HUN','BIH','FIN','POL','EST','LAT','LIT','UKR','BLR','GEO','ARM','AZE','KAZ','UZB','TKM','KGZ','TJK','GIB','MLT','CYP','ICE','FAR'];
+ const candidates=['HUN','BIH','CZE','SVK','DAL','HER','IRL','FIN','POL','EST','LAT','LIT','UKR','BLR','GEO','ARM','AZE','KAZ','UZB','TKM','KGZ','TJK','GIB','MLT','CYP','ICE','FAR'];
  const started=[],skipped=[];
  for(const cid of candidates){
   if(!regionByCid[cid]){skipped.push(cid+' (нет на карте)');continue}
@@ -594,6 +594,28 @@ function applySideLoss(war,side,loss){
  const keys=sideMilitaryKeys(war,side),total=keys.reduce((n,k)=>n+getMilitaryState(k).fielded,0);let left=loss;
  keys.forEach((key,i)=>{const s=getMilitaryState(key),part=i===keys.length-1?left:Math.min(s.fielded,Math.round(loss*(total?s.fielded/total:0))),actual=Math.min(s.fielded,part);s.fielded-=actual;s.casualties+=actual;left-=actual});
 }
+// Штабная анимация: стрелка постепенно выводится карандашом, затем стирается ластиком.
+const battleAnimationLayer=L.layerGroup().addTo(map);
+function animateBattleArrow(fromLayer,toLayer){
+ try{
+  const a=fromLayer.getBounds().getCenter(),b=toLayer.getBounds().getCenter();
+  const line=L.polyline([a,b],{color:'#e7c77b',weight:4,opacity:.95,dashArray:'1 1000',lineCap:'round'}).addTo(battleAnimationLayer);
+  const pencil=L.marker(a,{interactive:false,icon:L.divIcon({className:' штаб-pencil',html:'✏️',iconSize:[25,25],iconAnchor:[4,20]})}).addTo(battleAnimationLayer);
+  const plane=L.marker(a,{interactive:false,icon:L.divIcon({className:' штаб-plane',html:'✈️',iconSize:[25,25],iconAnchor:[12,12]})}).addTo(battleAnimationLayer);
+  const start=performance.now(),duration=1250;
+  function frame(now){
+   const t=Math.min(1,(now-start)/duration),lat=a.lat+(b.lat-a.lat)*t,lng=a.lng+(b.lng-a.lng)*t;
+   line.setStyle({dashArray:Math.max(1,Math.round(1000*(1-t)))+' 1000'});
+   pencil.setLatLng([lat,lng]);plane.setLatLng([a.lat+(b.lat-a.lat)*Math.max(0,t-.16),a.lng+(b.lng-a.lng)*Math.max(0,t-.16)]);
+   if(t<1)requestAnimationFrame(frame);
+   else{
+    pencil.setIcon(L.divIcon({className:' штаб-eraser',html:'🧽',iconSize:[25,25],iconAnchor:[4,20]}));
+    setTimeout(()=>{battleAnimationLayer.removeLayer(line);battleAnimationLayer.removeLayer(pencil);battleAnimationLayer.removeLayer(plane)},850);
+   }
+  }
+  requestAnimationFrame(frame);
+ }catch(error){console.warn('Battle animation skipped',error)}
+}
 function runBattle(war,edge){
  const counterattack=Math.random()<.22,attackSide=counterattack?'defender':'attacker',defendSide=counterattack?'attacker':'defender';
  const attackingState=attackSide==='attacker'?war.attackerState:war.defenderState,defendingState=defendSide==='attacker'?war.attackerState:war.defenderState,target=counterattack?edge.attacker:edge.defender;
@@ -602,6 +624,7 @@ function runBattle(war,edge){
  const graph=adjacencyGraph||new Map(),situation=analyzeFrontSituation(war,graph);
  war.frontSituation={attacker:{encircled:situation.summary.attacker.encircled,isolated:situation.summary.attacker.isolated,exposed:situation.summary.attacker.exposed},defender:{encircled:situation.summary.defender.encircled,isolated:situation.summary.defender.isolated,exposed:situation.summary.defender.exposed}};
  const attackerLayer=counterattack?edge.defender:edge.attacker,defenderLayer=counterattack?edge.attacker:edge.defender;
+ animateBattleArrow(attackerLayer,defenderLayer);
  const layerIndex=layer=>regionLayers.indexOf(layer);
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
@@ -783,7 +806,7 @@ const CUSTOM_EVENTS_KEY='wwi-custom-events-v1';
  syncCustomWarSelectors();customWarFields.style.display=customType.value==='war'?'block':'none';renderCustomEvents();renderEventPanel();
  window.addEventListener('wwi:week',e=>{processHistoricalEvents(e.detail.date);processCustomEvents(e.detail.date);processMilitaryWeek(e.detail).catch(err=>{console.error(err);updateMilitaryStatus('Ошибка военного расчёта: '+err.message)})});
 window.addEventListener('wwi:time-reset',()=>{
- activeWars=[];battleLog=[];forcedWarDeclarations.length=0;militaryStates={};savedRegionControl={};eventState.resolved={};eventState.history=[];eventState.flags={};customEvents.forEach(e=>e.fired=false);localStorage.setItem(CUSTOM_EVENTS_KEY,JSON.stringify(customEvents));if(regionByCid.FIN&&stateParent('FIN')==='FIN')eventState.flags['finland_independent']=true;localStorage.removeItem('wwi-event-state-v1');localStorage.removeItem(MILITARY_STORAGE_KEY);localStorage.removeItem(WAR_STORAGE_KEY);localStorage.removeItem('wwi-battle-log-v1');localStorage.removeItem(CONTROL_STORAGE_KEY);
+ activeWars=[];battleLog=[];forcedWarDeclarations.length=0;militaryStates={};savedRegionControl={};Object.keys(stateOverrides).forEach(cid=>delete stateOverrides[cid]);localStorage.removeItem('wwi-state-overrides');eventState.resolved={};eventState.history=[];eventState.flags={};customEvents.forEach(e=>e.fired=false);localStorage.setItem(CUSTOM_EVENTS_KEY,JSON.stringify(customEvents));if(regionByCid.FIN&&stateParent('FIN')==='FIN')eventState.flags['finland_independent']=true;localStorage.removeItem('wwi-event-state-v1');localStorage.removeItem(MILITARY_STORAGE_KEY);localStorage.removeItem(WAR_STORAGE_KEY);localStorage.removeItem('wwi-battle-log-v1');localStorage.removeItem(CONTROL_STORAGE_KEY);
  regionLayers.forEach((l,i)=>{const p=l.feature.properties;p.cid=p._wwiOriginalCid||p.cid});
  regionByCid={};regionLayers.forEach(l=>{const cid=l.feature.properties.cid;if(!regionByCid[cid])regionByCid[cid]=[];regionByCid[cid].push(l);l.setStyle(styleRegion(l.feature))});
  adjacencyGraph=null;initializeMilitaryStates();populateMilitarySelector();buildList();populateWarSelectors();renderMilitaryPanel();renderForcedWars();renderEventPanel();refreshPoliticalMap();updateMilitaryStatus('Симуляция сброшена к исходному состоянию.');
