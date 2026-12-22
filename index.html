@@ -845,13 +845,14 @@ function analyzeFrontSituation(war,graph){
    const component=[],queue=[start];visited.add(start);
    while(queue.length){
     const i=queue.pop();component.push(i);
-    for(const j of graph.get(i)||[])if(own.has(j)&&!visited.has(j)){visited.add(j);queue.push(j)}
+    for(const j of graph.get(i)||[]){if(seaConnectionPairs.has(i+','+j)||seaConnectionPairs.has(j+','+i))continue;if(own.has(j)&&!visited.has(j)){visited.add(j);queue.push(j)}}
    }
    let enemyBoundary=0,neutralBoundary=0,friendlyBoundary=0;
    const perRegion=new Map();
    for(const i of component){
     let e=0,n=0,f=0;
     for(const j of graph.get(i)||[]){
+     if(seaConnectionPairs.has(i+','+j)||seaConnectionPairs.has(j+','+i))continue;
      if(own.has(j))f++;
      else if(enemy.has(j)){e++;enemyBoundary++}
      else {n++;neutralBoundary++}
