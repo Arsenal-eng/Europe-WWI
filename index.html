@@ -821,7 +821,7 @@ const EVENT_CATALOG=[
  {id:'kalmar_union',title:'Дания, Норвегия и Швеция создают Северный союз (альтернативная Кальмарская уния)',date:'1914-03-15',before:30,after:30,chance:.30,condition:()=>eventHas('DNK','DEN','DAN')&&eventHas('NOR')&&eventHas('SWE'),setFlags:['kalmar_union'],effect:()=>{eventState.flags['nordic_union_exists']=true}},
  {id:'german_belgium',title:'Германия нарушает нейтралитет Бельгии и начинает западное наступление',date:'1914-08-04',before:20,after:30,chance:.80,requiresFlags:['germany_russia_war','france_at_war'],condition:()=>eventHas('DEU')&&eventHas('BEL')&&activeWars.some(w=>w.status==='active'&&w.attackerCids.some(c=>stateParent(c)==='RUSSIAN_EMPIRE'||c==='DEU')&&w.defenderCids.some(c=>c==='DEU'||stateParent(c)==='RUSSIAN_EMPIRE'))&&activeWars.some(w=>w.status==='active'&&((w.attackerCids.includes('DEU')&&w.defenderCids.includes('FRA'))||(w.attackerCids.includes('FRA')&&w.defenderCids.includes('DEU')))),setFlags:['german_belgium_invasion'],effect:()=>eventStartWar('DEU','BEL','Вторжение в Бельгию')},
  {id:'russian_crisis',title:'Революционный кризис в Российской империи',date:'1917-03-12',before:30,after:45,chance:.80,condition:()=>eventHas('RUS')&&countryWars('RUS').length>0&&(countryWarWeeks('RUS')>=95||countryExhausted('RUS',.48,1100)),setFlags:['russian_crisis']},
-  {id:'lenin_revolution',title:'Большевики приходят к власти в России',date:'1917-11-07',before:45,after:30,chance:.72,requiresFlags:['russian_crisis'],condition:()=>eventHas('RUS')&&(eventState.flags['russian_empire_collapsed']||(countryWars('RUS').length>0&&(countryWarWeeks('RUS')>=145||countryExhausted('RUS',.42,1400)))),setFlags:['bolshevik_revolution','russian_empire_collapsed'] ,effect:()=>{eventState.flags['russian_crisis']=true}},
+  {id:'lenin_revolution',title:'Октябрьская революция: большевики захватывают власть',date:'1917-11-07',before:75,after:90,chance:.90,requiresFlags:['russian_crisis'],condition:()=>eventHas('RUS')&&(eventState.flags['russian_empire_collapsed']||(countryWars('RUS').length>0&&(countryWarWeeks('RUS')>=125||countryExhausted('RUS',.38,1050)))),setFlags:['bolshevik_revolution','russian_empire_collapsed'],effect:()=>{eventState.flags['russian_crisis']=true;startBolshevikRevolution()}},
  {id:'german_revolution',title:'Ноябрьская революция в Германии: падение монархии',date:'1918-11-09',before:30,after:30,chance:.72,condition:()=>eventHas('DEU')&&countryWars('DEU').length>0&&(eventState.flags['central_defeat']||countryWarWeeks('DEU')>=160||countryExhausted('DEU',.34,1500)),setFlags:['german_revolution','german_empire_collapsed']},
  {id:'greece_choice',title:'Греция выбирает сторону в мировой войне',date:'1917-06-28',before:30,after:30,chance:1,condition:()=>eventHas('GRC'),outcomes:[{weight:.50,label:'Греция вступает в Антанту',flag:'greece_entente',effect:()=>eventJoinSide('GRC','entente')},{weight:.40,label:'Греция сохраняет нейтралитет',flag:'greece_neutral'},{weight:.10,label:'Греция вступает в Центральные державы',flag:'greece_central',effect:()=>eventJoinSide('GRC','central')}]},
  {id:'denmark_war',title:'Дания (или Северный союз) вступает в войну против Германии из-за Шлезвига',date:'1915-06-15',before:30,after:30,chance:.20,requiresFlags:['kalmar_union'],condition:()=>eventHas('DEU')&&eventHas('DNK','DEN','DAN'),effect:()=>{const dk=eventFindCid(['DNK','DEN','DAN']),de=eventFindCid(['DEU']);eventStartWar(dk,de,'Война Северного союза против Германии за Шлезвиг');const w=activeWars.find(x=>x.status==='active'&&x.attackerCids.includes(dk)&&x.defenderCids.includes(de));if(w)['NOR','SWE'].forEach(c=>{if(regionByCid[c]&&!w.attackerCids.includes(c))w.attackerCids.push(c)});persistMilitary();refreshPoliticalMap()}},
@@ -892,6 +892,33 @@ function eventJoinSide(cid,side){
  if(target){addCountryToWarSide(w,actual,target);if(actual==='GBR'&&side==='entente'){w.britishExpeditionaryForce=true;w.britishForceKey=militaryStateKey(actual);}}
  else {const fallback=side==='central'?'attacker':'defender';addCountryToWarSide(w,actual,fallback)}
  getMilitaryState(militaryStateKey(actual)).startedMobilizing=true;persistMilitary();refreshPoliticalMap();renderMilitaryPanel();
+}
+function startBolshevikRevolution(){
+ if(eventState.flags['bolshevik_revolution_started'])return;
+ const parent='RUSSIAN_EMPIRE',red='REV_RED';
+ const candidates=[...(regionByCid.RUS||[])].map(layer=>{let c;try{c=turf.centroid(layer.feature).geometry.coordinates}catch(_){return null}return {layer,lon:c[0],lat:c[1]}}).filter(x=>x&&x.lon>24&&x.lon<58&&x.lat>47&&x.lat<62);
+ if(!candidates.length){eventState.flags['bolshevik_revolution_started']=true;return}
+ candidates.sort((a,b)=>Math.abs(a.lon-38)+Math.abs(a.lat-56)-Math.abs(b.lon-38)-Math.abs(b.lat-56));
+ const take=Math.max(2,Math.min(5,Math.ceil(candidates.length*.12)));
+ const selected=candidates.slice(0,take);
+ stateOverrides[red]={independent:true,name:'Советская Россия',color:'#a52d2d'};
+ sourceCountry[red]='Советская Россия';
+ const loyalParts=stateParts(parent);
+ const rus=getMilitaryState(parent),rebel=getMilitaryState(red);
+ const transferred=Math.max(90,Math.round(rus.fielded*.22));
+ rus.fielded=Math.max(0,rus.fielded-transferred);
+ rebel.maxMobilization=Math.max(350,Math.round(rus.maxMobilization*.28));
+ rebel.fielded=transferred;
+ rebel.mobilizationPerWeek=Math.max(18,Math.round(rus.mobilizationPerWeek*.22));
+ rebel.modernization=Math.max(.35,rus.modernization*.82);
+ rebel.artillery=Math.max(.25,rus.artillery*.65);
+ rebel.startedMobilizing=true;
+ for(const item of selected)changeRegionOwner(item.layer,red);
+ eventState.flags['bolshevik_revolution_started']=true;
+ eventState.flags['russian_civil_war']=true;
+ persistMilitary();localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
+ if(loyalParts.length)startMilitaryWar({type:'civil_war',attacker:red,defenderParts:loyalParts});
+ buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();renderMilitaryPanel();
 }
 function eventIndependence(cid,name,flag){if(!regionByCid[cid]||stateOverrides[cid]?.independent)return;const parent=stateParent(cid);if(!compositeStates[parent]){eventState.flags[flag]=true;return}const loyal=stateParts(parent).filter(x=>x!==cid);stateOverrides[cid]={independent:true,name,color:'#8a5d9b'};localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));eventState.flags[flag]=true;regionByCid[cid].forEach(l=>l.setStyle(styleRegion(l.feature)));buildList();populateWarSelectors();refreshPoliticalMap();if(loyal.length)startMilitaryWar({type:'independence',attacker:cid,loyalistParts:loyal})}
 function eventCreateYugoslavPartition(){
