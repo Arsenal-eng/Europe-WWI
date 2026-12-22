@@ -273,29 +273,33 @@ function animateRailwayTrains(now){
 async function displayMapData(data){regionLayer.clearLayers();cityLayer.clearLayers();seaConnectionLayer.clearLayers();adjacencyGraph=null;adjacencyPromise=null;seaConnectionPairs=new Set();regionByCid={};regionLayers=[];selectedLayer=null;regions=data.regions||[];countries=data.countries||[];mapCities=data.cities||[];buildRailwayMap();sourceCountry={};colors={};countries.forEach(p=>{sourceCountry[p.cid]=p.name||p.cid;colors[p.cid]=p.color||'#9b9b91'});if(regionByCid.HUN||regions.some(f=>f.properties?.cid==='HUN'))colors.HUN='#f2f2f2';regions.forEach(addRegion);mapCities.forEach(addCity);buildCountryFlags();buildList();populateWarSelectors();document.getElementById('loading').style.display='none';map.fitBounds([[-12,-25],[82,180]],{padding:[8,8]});buildAdjacencyGraph().then(()=>seaConnectionLayer.eachLayer(layer=>layer.bringToFront?.())).catch(error=>console.warn('Не удалось построить морские переходы:',error));const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first);}
 async function importMapFile(file){document.getElementById('loading').textContent='Читаю архив LOT4…';const zip=await JSZip.loadAsync(file);const read=async n=>{const f=zip.file(n);if(!f)throw Error('В архиве отсутствует '+n);return JSON.parse(await f.async('string'))};const [r,c,city]=await Promise.all([read('region_simple.json'),read('country_simple.json'),read('city.json')]);const countries=(c.features||[]).map(f=>f.properties||{});const meta=Object.fromEntries(countries.map(p=>[p.cid,p]));const regions=(r.features||[]).filter(f=>isInTheatre(f.properties||{})).map(f=>{const p=f.properties||{},m=meta[p.cid]||{};return {...f,properties:{...p,countryName:m.name||p.cid,countryColor:m.color||'#9b9b91'}}});const data={regions,countries,cities:(city.features||[]).filter(theatreCity)};await dbPut(data);document.getElementById('loading').textContent='Карта загружена';await displayMapData(data)}
 
-const STANDARD_MAP_URL='./Lungs%20of%20Tungsten%20IV%3A%20The%20Great%20War.map';
+const STANDARD_MAP_FILES={regions:'./map/region_simple.json',countries:'./map/country_simple.json',cities:'./map/city.json'};
 function showMapImportPrompt(message){
  const box=document.getElementById('loading');
- box.innerHTML='<div style="max-width:290px"><b style="display:block;margin-bottom:6px">Региональная карта не найдена</b><div style="color:#d0d5d3;margin-bottom:9px">'+escapeHtml(message)+'</div><button id="choose-map-file" type="button" style="background:#c7a86a;color:#17232d;border:0;padding:8px 11px;font-weight:bold;cursor:pointer">Загрузить стандартную карту .map</button><div style="font-size:10px;color:#aab5b8;margin-top:7px">После импорта карта сохранится в этом браузере и больше не потребует повторной загрузки.</div></div>';
+ box.innerHTML='<div style="max-width:290px"><b style="display:block;margin-bottom:6px">Региональная карта не найдена</b><div style="color:#d0d5d3;margin-bottom:9px">'+escapeHtml(message)+'</div><button id="choose-map-file" type="button" style="background:#c7a86a;color:#17232d;border:0;padding:8px 11px;font-weight:bold;cursor:pointer">Загрузить резервный архив .map</button><div style="font-size:10px;color:#aab5b8;margin-top:7px">После импорта карта сохранится в этом браузере и больше не потребует повторной загрузки.</div></div>';
  document.getElementById('choose-map-file').addEventListener('click',()=>document.getElementById('map-file-input').click());
 }
 document.getElementById('map-file-input').addEventListener('change',async e=>{
  const file=e.target.files?.[0];if(!file)return;
  try{await importMapFile(file)}catch(err){console.error(err);showMapImportPrompt('Не удалось прочитать архив: '+err.message)}
 });
+async function loadStandardJsonMap(){
+ const load=async url=>{const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error('Не удалось загрузить '+url+' (HTTP '+response.status+').');return response.json()};
+ const [r,c,city]=await Promise.all([load(STANDARD_MAP_FILES.regions),load(STANDARD_MAP_FILES.countries),load(STANDARD_MAP_FILES.cities)]);
+ const countries=(c.features||[]).map(f=>f.properties||{});
+ const meta=Object.fromEntries(countries.map(p=>[p.cid,p]));
+ const regions=(r.features||[]).filter(f=>isInTheatre(f.properties||{})).map(f=>{const p=f.properties||{},m=meta[p.cid]||{};return {...f,properties:{...p,countryName:m.name||p.cid,countryColor:m.color||'#9b9b91'}}});
+ const data={regions,countries,cities:(city.features||[]).filter(theatreCity)};
+ await dbPut(data);
+ await displayMapData(data);
+}
 (async()=>{
  try{
   const saved=await dbGet();
   if(saved){await displayMapData(saved);return}
-  document.getElementById('loading').textContent='Проверяю стандартный архив карты…';
-  try{
-   const response=await fetch(STANDARD_MAP_URL,{cache:'no-store'});
-   if(!response.ok)throw new Error('Стандартный архив пока не размещён рядом с index.html (HTTP '+response.status+').');
-   const blob=await response.blob();
-   await importMapFile(new File([blob],'Lungs of Tungsten IV: The Great War.map',{type:'application/zip'}));
-  }catch(downloadError){
-   showMapImportPrompt('В IndexedDB этого браузера карты нет. Автозагрузка не сработала: '+downloadError.message+' Выбери исходный архив Lungs of Tungsten IV: The Great War.map.');
-  }
+  document.getElementById('loading').textContent='Загружаю региональную карту (JSON)…';
+  try{await loadStandardJsonMap()}
+  catch(downloadError){console.error(downloadError);showMapImportPrompt('Автозагрузка JSON не сработала: '+downloadError.message+' Можно выбрать резервный архив .map.')}
  }catch(err){console.error(err);showMapImportPrompt('Не удалось открыть локальное хранилище карты: '+err.message)}
 })();
 document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.country').forEach(el=>el.style.display=el.dataset.search.includes(q)?'flex':'none')});
