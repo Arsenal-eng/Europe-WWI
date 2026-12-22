@@ -107,26 +107,26 @@ function addCity(f){
 
 const historicalFlagPng={
  DEU:'https://commons.wikimedia.org/wiki/Special:FilePath/FlagGermanEmpire2-1.png',
- RUS:'https://commons.wikimedia.org/wiki/Special:FilePath/Russian_National_Flag_1914.png',
- AUT:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Austria-Hungary_(national_use,_1867%E2%80%931918).png',
- TUR:'https://commons.wikimedia.org/wiki/Special:FilePath/Late_Ottoman_Flag_1844-1922.png',
- HUN:'https://flagcdn.com/w80/hu.png',CZE:'https://flagcdn.com/w80/cz.png',SVK:'https://flagcdn.com/w80/sk.png',
+ RUS:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Russia_(1914%E2%80%931917).svg',
+ AUT:'https://commons.wikimedia.org/wiki/Special:FilePath/Civil_Ensign_of_Austria-Hungary.svg',
+ TUR:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_the_Ottoman_Empire_(1844%E2%80%931922).svg',
+ HUN:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Hungary_(1915-1918).svg',CZE:'https://flagcdn.com/w80/cz.png',SVK:'https://flagcdn.com/w80/sk.png',
  UKR:'https://flagcdn.com/w80/ua.png',BLR:'https://flagcdn.com/w80/by.png',EST:'https://flagcdn.com/w80/ee.png',
  LAT:'https://flagcdn.com/w80/lv.png',LIT:'https://flagcdn.com/w80/lt.png',GEO:'https://flagcdn.com/w80/ge.png',
  ARM:'https://flagcdn.com/w80/am.png',AZE:'https://flagcdn.com/w80/az.png',KAZ:'https://flagcdn.com/w80/kz.png',
  UZB:'https://flagcdn.com/w80/uz.png',TKM:'https://flagcdn.com/w80/tm.png',KGZ:'https://flagcdn.com/w80/kg.png',
- TJK:'https://flagcdn.com/w80/tj.png',USA:'https://flagcdn.com/w80/us.png',JPN:'https://flagcdn.com/w80/jp.png',
- CHN:'https://flagcdn.com/w80/cn.png',IND:'https://flagcdn.com/w80/in.png',IRN:'https://flagcdn.com/w80/ir.png',
+ TJK:'https://flagcdn.com/w80/tj.png',USA:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_the_United_States_(1912%E2%80%931959).svg',JPN:'https://flagcdn.com/w80/jp.png',
+ CHN:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_China_(1912%E2%80%931928).svg',IND:'https://flagcdn.com/w80/in.png',IRN:'https://commons.wikimedia.org/wiki/Special:FilePath/State_Flag_of_Iran_(1907%E2%80%931980).svg',
  IRQ:'https://flagcdn.com/w80/iq.png',SYR:'https://flagcdn.com/w80/sy.png',LBN:'https://flagcdn.com/w80/lb.png',
  SAU:'https://flagcdn.com/w80/sa.png',YEM:'https://flagcdn.com/w80/ye.png',AFG:'https://flagcdn.com/w80/af.png',
  BIH:'https://flagcdn.com/w80/ba.png',AND:'https://flagcdn.com/w80/ad.png',MCO:'https://flagcdn.com/w80/mc.png',
  LIE:'https://flagcdn.com/w80/li.png',LBY:'https://flagcdn.com/w80/ly.png',CYR:'https://flagcdn.com/w80/ly.png',
  MOR:'https://flagcdn.com/w80/ma.png',IFN:'https://flagcdn.com/w80/ma.png',TDS:'https://flagcdn.com/w80/dz.png',
- BGR:'https://flagcdn.com/w80/bg.png',FRA:'https://flagcdn.com/w80/fr.png',GBR:'https://flagcdn.com/w80/gb.png',
+ BGR:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Bulgaria_(1878%E2%80%931944).svg',FRA:'https://flagcdn.com/w80/fr.png',GBR:'https://flagcdn.com/w80/gb.png',
  ITA:'https://flagcdn.com/w80/it.png',ESP:'https://flagcdn.com/w80/es.png',PRT:'https://flagcdn.com/w80/pt.png',
  NLD:'https://flagcdn.com/w80/nl.png',BEL:'https://flagcdn.com/w80/be.png',DNK:'https://flagcdn.com/w80/dk.png',
- NOR:'https://flagcdn.com/w80/no.png',SWE:'https://flagcdn.com/w80/se.png',GRC:'https://flagcdn.com/w80/gr.png',
- SRB:'https://flagcdn.com/w80/rs.png',MNE:'https://flagcdn.com/w80/me.png',ROU:'https://flagcdn.com/w80/ro.png',
+ NOR:'https://flagcdn.com/w80/no.png',SWE:'https://flagcdn.com/w80/se.png',GRC:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Greece_(1822%E2%80%931978).svg',
+ SRB:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Serbia_(1882%E2%80%931918).svg',MNE:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Montenegro_(1905%E2%80%931918).svg',ROU:'https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Romania.svg',
  ALB:'https://flagcdn.com/w80/al.png',CHE:'https://flagcdn.com/w80/ch.png',LUX:'https://flagcdn.com/w80/lu.png',
  FIN:'https://flagcdn.com/w80/fi.png',POL:'https://flagcdn.com/w80/pl.png',IRL:'https://flagcdn.com/w80/ie.png',
  EGY:'https://flagcdn.com/w80/eg.png',TUN:'https://flagcdn.com/w80/tn.png',MAR:'https://flagcdn.com/w80/ma.png',
@@ -134,6 +134,25 @@ const historicalFlagPng={
  MLT:'https://flagcdn.com/w80/mt.png',CYP:'https://flagcdn.com/w80/cy.png'
 };
 const flagLabels={AUSTRO_HUNGARY:'Австро-Венгрия',RUSSIAN_EMPIRE:'Российская империя',BRITISH_CROWN:'Британская корона',DANISH_REALM:'Датское королевство'};
+function largestFlagAnchor(features){
+ const pieces=[];
+ for(const feature of features){
+  const geom=feature?.geometry;if(!geom)continue;
+  const polygons=geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[];
+  for(const coordinates of polygons){
+   try{
+    const piece=turf.feature({type:'Polygon',coordinates});
+    const area=turf.area(piece);
+    if(Number.isFinite(area)&&area>0)pieces.push({piece,area});
+   }catch(_){}
+  }
+ }
+ if(!pieces.length)return null;
+ pieces.sort((a,b)=>b.area-a.area);
+ // pointOnFeature returns a point on/in the selected polygon, unlike a raw centroid,
+ // which can land outside concave or crescent-shaped territory.
+ try{return turf.pointOnFeature(pieces[0].piece).geometry.coordinates}catch(_){return null}
+}
 function buildCountryFlags(){
  flagsLayer.clearLayers();
  const groups={};
@@ -146,8 +165,8 @@ function buildCountryFlags(){
  for(const [parent,group] of Object.entries(groups)){
   const main=stateMainPart(parent),url=historicalFlagPng[main]||historicalFlagPng[group.cids[0]];
   if(!url||!group.features.length)continue;
-  let point;
-  try{point=turf.center(turf.featureCollection(group.features)).geometry.coordinates}catch(_){continue}
+  const point=largestFlagAnchor(group.features);
+  if(!point)continue;
   const label=flagLabels[parent]||countryName(group.cids[0],sourceCountry[group.cids[0]]);
   const icon=L.divIcon({className:'flag-map-icon',html:'<img src="'+url+'" alt="'+escapeHtml(label)+'" loading="lazy" referrerpolicy="no-referrer">',iconSize:[40,27],iconAnchor:[20,13]});
   const marker=L.marker([point[1],point[0]],{icon,keyboard:true,title:label,zIndexOffset:1800});
