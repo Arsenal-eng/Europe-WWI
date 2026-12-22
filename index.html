@@ -1079,6 +1079,7 @@ function eventStillOwns(cid){return (regionByCid[cid]||[]).some(l=>l.feature.pro
 function eventCoalition(cid){
  const central=['DEU','AUT','HUN','BIH','TUR','BGR','FIN','SWE'];
  const entente=['FRA','GBR','RUS','SRB','BEL','ROU','GRC','PRT','CZE','SVK','USA','JPN','MNE'];
+ if(cid==='HUN'&&eventState.flags.hungary_independent)return null;
  if(cid==='ITA')return eventState.flags.italy_central?'central':eventState.flags.italy_entente?'entente':null;
  if(cid==='ESP'||cid==='SPA')return eventState.flags.spain_central?'central':eventState.flags.spain_entente?'entente':null;
  if(central.includes(cid))return'central';if(entente.includes(cid))return'entente';return null;
