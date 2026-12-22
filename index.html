@@ -798,7 +798,19 @@ function shortestLandRegionPath(fromIndex,toIndex,graph){
  while(queue.length){const at=queue.shift();if(at===toIndex)break;for(const next of graph.get(at)||[]){if(seaConnectionPairs.has(at+','+next)||seaConnectionPairs.has(next+','+at)||prev.has(next))continue;prev.set(next,at);queue.push(next)}}
  if(!prev.has(toIndex))return null;const path=[];for(let at=toIndex;at!==null;at=prev.get(at))path.push(at);return path.reverse();
 }
+const divisionTransferQueue=[];
+let activeDivisionTransfers=0;
+function pumpDivisionTransferQueue(){
+ while(activeDivisionTransfers<2&&divisionTransferQueue.length){
+  const job=divisionTransferQueue.shift();activeDivisionTransfers++;
+  runDivisionTransferAnimation(job).finally(()=>{activeDivisionTransfers=Math.max(0,activeDivisionTransfers-1);pumpDivisionTransferQueue()});
+ }
+}
 function animateDivisionTransfer(fromIndex,toIndex,count,side,graph){
+ divisionTransferQueue.push({fromIndex,toIndex,count,side,graph});
+ pumpDivisionTransferQueue();
+}
+async function runDivisionTransferAnimation({fromIndex,toIndex,count,side,graph}){
  try{
   const path=shortestLandRegionPath(fromIndex,toIndex,graph);if(!path||path.length<2)return;
   const points=path.map(i=>{const c=regionLayers[i].getBounds().getCenter();return[c.lat,c.lng]});
@@ -808,9 +820,19 @@ function animateDivisionTransfer(fromIndex,toIndex,count,side,graph){
   const labelPoint=points[Math.floor(points.length/2)];
   const label=L.marker(labelPoint,{interactive:false,zIndexOffset:3300,icon:L.divIcon({className:'',html:'<div style="white-space:nowrap;background:#20201ddd;border:1px solid '+color+';border-radius:5px;padding:1px 2px;color:#fff;font:bold 4px Arial">↗ '+Math.round(count).toLocaleString('ru-RU')+' штыков</div>',iconSize:[30,8],iconAnchor:[15,4]})}).addTo(battleAnimationLayer);
   const lengths=[],total=points.slice(1).reduce((sum,p,i)=>{const d=Math.hypot((p[1]-points[i][1])*Math.cos((p[0]+points[i][0])*Math.PI/360),p[0]-points[i][0]);lengths.push(d);return sum+d},0)||1;
-  const started=performance.now(),duration=2600;
-  function frame(now){let left=Math.min(1,(now-started)/duration)*total,idx=0;while(idx<lengths.length-1&&left>lengths[idx]){left-=lengths[idx];idx++}const t=lengths[idx]?left/lengths[idx]:0,a=points[idx],b=points[idx+1];icon.setLatLng([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);if(now-started<duration)requestAnimationFrame(frame);else setTimeout(()=>[line,icon,label].forEach(x=>battleAnimationLayer.removeLayer(x)),500)}
-  requestAnimationFrame(frame);
+  const duration=9000+Math.min(3500,path.length*350)+Math.min(2500,Math.round(count/500));
+  const started=performance.now();
+  await new Promise(resolve=>{
+   function frame(now){
+    let left=Math.min(1,(now-started)/duration)*total,idx=0;
+    while(idx<lengths.length-1&&left>lengths[idx]){left-=lengths[idx];idx++}
+    const t=lengths[idx]?left/lengths[idx]:0,a=points[idx],b=points[idx+1];
+    icon.setLatLng([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+    if(now-started<duration)requestAnimationFrame(frame);else resolve();
+   }
+   requestAnimationFrame(frame);
+  });
+  setTimeout(()=>[line,icon,label].forEach(x=>battleAnimationLayer.removeLayer(x)),700);
  }catch(error){console.warn('Land redeployment animation skipped',error)}
 }
 function redeployFrontForces(war,side,target,graph){
@@ -821,8 +843,10 @@ function redeployFrontForces(war,side,target,graph){
  const donors=indices.filter(i=>delta.get(i)>0).sort((a,b)=>delta.get(b)-delta.get(a));
  const receivers=indices.filter(i=>delta.get(i)<0).sort((a,b)=>delta.get(a)-delta.get(b));
  // Перебрасывается только часть требуемых сил за неделю: марш и железная дорога требуют времени.
+ let transfersThisWeek=0;
  for(const to of receivers){
-  let need=Math.round(-delta.get(to)*.55);
+  if(transfersThisWeek>=2)break;
+  let need=Math.round(-delta.get(to)*.18);
   for(const from of donors){
    if(need<=0)break;
    const available=Math.max(0,delta.get(from)),move=Math.min(available,need);
@@ -830,7 +854,7 @@ function redeployFrontForces(war,side,target,graph){
    current[from]=(Number(current[from])||0)+move;
    current[to]=(Number(current[to])||0)-move;
    delta.set(from,available-move);need-=move;
-   animateDivisionTransfer(from,to,move,side,graph);
+   animateDivisionTransfer(from,to,move,side,graph);transfersThisWeek++;if(transfersThisWeek>=2)break;
   }
  }
  return current;
