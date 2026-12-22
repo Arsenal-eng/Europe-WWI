@@ -21,7 +21,7 @@ main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 
 </head>
 <body>
 <header><div><div class="brand">EUROPE 1914</div><div class="sub">WWI OBSERVER SIMULATION • ALTERNATE HISTORY</div></div><div class="topright"><span>РЕЖИМ: НАБЛЮДЕНИЕ</span><span class="date" id="game-date">1 ЯНВАРЯ 1914</span><button id="clock-toggle" class="clock-button" type="button">Пауза</button><button id="clock-speed" class="clock-button" type="button" aria-pressed="false">Ускорить ×10</button><button id="clock-reset" class="clock-button" type="button" title="Вернуть время к 1 января 1914">Сброс</button><button id="clock-total-reset" class="clock-button" type="button" title="Удалить все сохранённые данные симуляции и импортированную карту">Тотальный сброс</button></div></header>
-<main><div class="desk-stage"><div id="map"></div><div class="desk-props" aria-hidden="true"><div class="desk-compass desk-prop"></div><div class="desk-pencil desk-prop"></div><div class="desk-mug desk-prop"></div><div class="desk-paper-note desk-prop"></div></div><div class="desk-controls"><span>РАКУРС</span><button id="desk-tilt-down" type="button">−</button><button id="desk-tilt-up" type="button">+</button><button id="desk-rotate" type="button">↻</button></div><div class="map-mode-toggle"><label><input id="political-map-toggle" type="checkbox"> Политическая карта</label><label><input id="flags-toggle" type="checkbox"> Флаги</label></div><div id="loading">Загрузка региональной карты LOT4…</div><input id="map-file-input" type="file" accept=".map,.zip,application/zip" hidden></div>
+<main><div class="desk-stage"><div id="map"></div><div class="desk-props" aria-hidden="true"><div class="desk-compass desk-prop"></div><div class="desk-pencil desk-prop"></div><div class="desk-mug desk-prop"></div><div class="desk-paper-note desk-prop"></div></div><div class="desk-controls"><span>РАКУРС</span><button id="desk-tilt-down" type="button">−</button><button id="desk-tilt-up" type="button">+</button><button id="desk-rotate" type="button">↻</button></div><div class="map-mode-toggle"><label><input id="political-map-toggle" type="checkbox"> Политическая карта</label><label><input id="flags-toggle" type="checkbox"> Флаги</label><label><input id="map-effects-toggle" type="checkbox" checked> Эффекты карты и числа</label></div><div id="loading">Загрузка региональной карты LOT4…</div><input id="map-file-input" type="file" accept=".map,.zip,application/zip" hidden></div>
 <aside>
  <div class="section"><div class="eyebrow">Выбранная территория</div><span class="flag" id="flag">🌍</span><h1 id="name">Европа, 1914</h1><div class="muted" id="owner">Выберите регион на карте</div><div class="stats"><div class="stat"><b id="region-count">—</b><small>Регионов</small></div><div class="stat"><b id="country-count">—</b><small>Образований</small></div></div></div>
  <div class="section" id="war-test-section"><div class="eyebrow">Инструмент тестирования</div><h2 style="margin-top:5px">Принудительное объявление войны</h2><div class="muted" style="font:11px Arial;margin-bottom:8px">Выберите любые две стороны. Восстание части Австро-Венгрии или Российской империи против другой части считается войной за независимость. В международной войне все неотделившиеся части каждой державы автоматически вступают на стороне своего государства.</div><label for="war-attacker" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-инициатор</label><select id="war-attacker" class="search"></select><label for="war-defender" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство-цель</label><select id="war-defender" class="search"></select><button id="force-war" class="policy-button" style="width:100%;text-align:center;background:#593b35;border-color:#a66b5b;font-weight:bold">Объявить войну (тест)</button><div id="war-test-log" style="margin-top:9px;font:11px/1.45 Arial;color:var(--muted)">Тестовых объявлений пока нет.</div></div>
@@ -208,7 +208,7 @@ const HISTORIC_RAIL_ROUTES=[
  {name:'Париж — Страсбург',type:'main',points:[[48.856,2.352],[48.95,3.4],[48.58,7.75]]},
  {name:'Париж — Лион — Марсель',type:'main',points:[[48.856,2.352],[47.08,4.8],[45.76,4.84],[43.30,5.37]]},
  {name:'Берлин — Гамбург',type:'main',points:[[52.52,13.405],[53.55,10.0]]},
- {name:'Берлин — Кёнигсберг',type:'main',points:[[52.52,13.405],[52.27,14.55],[52.23,15.55],[52.4,16.9],[53.43,14.55],[54.71,20.51]]},
+ {name:'Берлин — Кёнигсберг',type:'main',points:[[52.52,13.405],[52.30,14.65],[52.40,16.90],[53.01,18.60],[53.78,20.49],[54.71,20.51]]},
  {name:'Берлин — Мюнхен',type:'main',points:[[52.52,13.405],[51.34,12.37],[50.11,8.68],[49.45,11.08],[48.14,11.58]]},
  {name:'Берлин — Вена',type:'main',points:[[52.52,13.405],[51.34,12.37],[50.08,14.43],[48.21,16.37]]},
  {name:'Вена — Будапешт — Белград',type:'main',points:[[48.21,16.37],[47.50,19.04],[46.25,20.14],[44.79,20.45]]},
@@ -276,6 +276,15 @@ document.getElementById('search').addEventListener('input',e=>{const q=e.target.
 document.getElementById('cities-toggle').addEventListener('change',e=>{if(e.target.checked)cityLayer.addTo(map);else map.removeLayer(cityLayer)});
 document.getElementById('railways-toggle').addEventListener('change',e=>{railwayLastFrame=0;if(e.target.checked){railwayLayer.addTo(map);cancelAnimationFrame(railwayAnimationFrame);railwayAnimationFrame=requestAnimationFrame(animateRailwayTrains)}else{map.removeLayer(railwayLayer);cancelAnimationFrame(railwayAnimationFrame)}});
 document.getElementById('flags-toggle').addEventListener('change',e=>{if(e.target.checked){buildCountryFlags();flagsLayer.addTo(map)}else map.removeLayer(flagsLayer)});
+function setMapEffectsVisible(visible){
+ const toggle=(id,layer)=>{if(!layer)return;const input=document.getElementById(id);if(input)input.disabled=!visible;if(!visible)map.removeLayer(layer);else if(input?.checked)layer.addTo(map)};
+ toggle('cities-toggle',cityLayer);toggle('railways-toggle',railwayLayer);toggle('flags-toggle',flagsLayer);
+ if(visible){if(document.getElementById('flags-toggle')?.checked)buildCountryFlags();if(document.getElementById('railways-toggle')?.checked){cancelAnimationFrame(railwayAnimationFrame);railwayLastFrame=0;railwayAnimationFrame=requestAnimationFrame(animateRailwayTrains)}}
+ if(visible)battleAnimationLayer.addTo(map);else map.removeLayer(battleAnimationLayer);
+ if(visible&&seaConnectionLayer)seaConnectionLayer.addTo(map);else if(seaConnectionLayer)map.removeLayer(seaConnectionLayer);
+}
+document.getElementById('map-effects-toggle').addEventListener('change',e=>setMapEffectsVisible(e.target.checked));
+
 let deskTilt=0,deskRotation=0;
 function updateDeskCamera(){
  const stage=document.querySelector('.desk-stage');
@@ -756,7 +765,7 @@ function currentFrontEdges(war,graph){
  const edges=[];
  for(const [i,neighbors] of graph){
   const a=regionLayers[i];if(!a)continue;const sa=ownerSide(war,a.feature.properties.cid);if(!sa)continue;
-  for(const j of neighbors){if(j<=i)continue;const b=regionLayers[j];if(!b)continue;const sb=ownerSide(war,b.feature.properties.cid);if(!sb||sa===sb)continue;edges.push({a,b,attacker:sa==='attacker'?a:b,defender:sa==='defender'?a:b,seaCrossing:seaConnectionPairs.has(i+','+j)})}
+  for(const j of neighbors){if(j<=i)continue;const b=regionLayers[j];if(!b)continue;const sb=ownerSide(war,b.feature.properties.cid);if(!sb||sa===sb)continue;if(seaConnectionPairs.has(i+','+j))continue;edges.push({a,b,attacker:sa==='attacker'?a:b,defender:sa==='defender'?a:b,seaCrossing:false})}
  }
  return edges;
 }
@@ -784,25 +793,27 @@ function allocateFrontForces(war,edges,side){
  list.sort((a,b)=>b.weight-a.weight).forEach(x=>{if(remainder>0){x.troops++;remainder--}});
  return Object.fromEntries(list.map(x=>[x.index,x.troops]));
 }
-function animateDivisionTransfer(fromIndex,toIndex,count,side){
- try{
-  const from=regionLayers[fromIndex],to=regionLayers[toIndex];if(!from||!to||count<1)return;
-  const a=from.getBounds().getCenter(),b=to.getBounds().getCenter();
-  const color=side==='attacker'?'#d8a43b':'#668fc4';
-  const line=L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{color,weight:3,opacity:.85,dashArray:'8 9',lineCap:'round'}).addTo(battleAnimationLayer);
-  const icon=L.marker(a,{interactive:false,zIndexOffset:3200,icon:L.divIcon({className:'',html:'<div style="font-size:25px;filter:drop-shadow(1px 2px 2px #000)">🚂</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(battleAnimationLayer);
-  const label=L.marker([(a.lat+b.lat)/2,(a.lng+b.lng)/2],{interactive:false,zIndexOffset:3300,icon:L.divIcon({className:'',html:'<div style="white-space:nowrap;background:#20201ddd;border:1px solid '+color+';border-radius:5px;padding:2px 5px;color:#fff;font:bold 11px Arial">↗ '+Math.round(count).toLocaleString('ru-RU')+' штыков</div>',iconSize:[90,22],iconAnchor:[45,11]})}).addTo(battleAnimationLayer);
-  const started=performance.now(),duration=2600;
-  function frame(now){
-   const t=Math.min(1,(now-started)/duration);
-   icon.setLatLng([a.lat+(b.lat-a.lat)*t,a.lng+(b.lng-a.lng)*t]);
-   if(t<1)requestAnimationFrame(frame);
-   else setTimeout(()=>[line,icon,label].forEach(x=>battleAnimationLayer.removeLayer(x)),500);
-  }
-  requestAnimationFrame(frame);
- }catch(error){console.warn('Division transfer animation skipped',error)}
+function shortestLandRegionPath(fromIndex,toIndex,graph){
+ const queue=[fromIndex],prev=new Map([[fromIndex,null]]);
+ while(queue.length){const at=queue.shift();if(at===toIndex)break;for(const next of graph.get(at)||[]){if(seaConnectionPairs.has(at+','+next)||seaConnectionPairs.has(next+','+at)||prev.has(next))continue;prev.set(next,at);queue.push(next)}}
+ if(!prev.has(toIndex))return null;const path=[];for(let at=toIndex;at!==null;at=prev.get(at))path.push(at);return path.reverse();
 }
-function redeployFrontForces(war,side,target){
+function animateDivisionTransfer(fromIndex,toIndex,count,side,graph){
+ try{
+  const path=shortestLandRegionPath(fromIndex,toIndex,graph);if(!path||path.length<2)return;
+  const points=path.map(i=>{const c=regionLayers[i].getBounds().getCenter();return[c.lat,c.lng]});
+  const color=side==='attacker'?'#d8a43b':'#668fc4';
+  const line=L.polyline(points,{color,weight:3,opacity:.85,dashArray:'8 9',lineCap:'round'}).addTo(battleAnimationLayer);
+  const icon=L.marker(points[0],{interactive:false,zIndexOffset:3200,icon:L.divIcon({className:'',html:'<div style="font-size:23px;filter:drop-shadow(1px 2px 2px #000)">🚶</div>',iconSize:[28,28],iconAnchor:[14,14]})}).addTo(battleAnimationLayer);
+  const labelPoint=points[Math.floor(points.length/2)];
+  const label=L.marker(labelPoint,{interactive:false,zIndexOffset:3300,icon:L.divIcon({className:'',html:'<div style="white-space:nowrap;background:#20201ddd;border:1px solid '+color+';border-radius:5px;padding:2px 5px;color:#fff;font:bold 11px Arial">↗ '+Math.round(count).toLocaleString('ru-RU')+' штыков</div>',iconSize:[90,22],iconAnchor:[45,11]})}).addTo(battleAnimationLayer);
+  const lengths=[],total=points.slice(1).reduce((sum,p,i)=>{const d=Math.hypot((p[1]-points[i][1])*Math.cos((p[0]+points[i][0])*Math.PI/360),p[0]-points[i][0]);lengths.push(d);return sum+d},0)||1;
+  const started=performance.now(),duration=2600;
+  function frame(now){let left=Math.min(1,(now-started)/duration)*total,idx=0;while(idx<lengths.length-1&&left>lengths[idx]){left-=lengths[idx];idx++}const t=lengths[idx]?left/lengths[idx]:0,a=points[idx],b=points[idx+1];icon.setLatLng([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);if(now-started<duration)requestAnimationFrame(frame);else setTimeout(()=>[line,icon,label].forEach(x=>battleAnimationLayer.removeLayer(x)),500)}
+  requestAnimationFrame(frame);
+ }catch(error){console.warn('Land redeployment animation skipped',error)}
+}
+function redeployFrontForces(war,side,target,graph){
  const previous=war.frontAllocations?.[side],current={...target};
  if(!previous||!Object.keys(previous).length)return current;
  const indices=[...new Set([...Object.keys(previous),...Object.keys(target)])].map(Number).filter(i=>regionLayers[i]);
@@ -819,7 +830,7 @@ function redeployFrontForces(war,side,target){
    current[from]=(Number(current[from])||0)+move;
    current[to]=(Number(current[to])||0)-move;
    delta.set(from,available-move);need-=move;
-   animateDivisionTransfer(from,to,move,side);
+   animateDivisionTransfer(from,to,move,side,graph);
   }
  }
  return current;
@@ -911,7 +922,7 @@ async function processMilitaryWeek(event){
   // где сосредоточить усилия. Все границы не атакуют одновременно.
   let live=currentFrontEdges(war,graph);
   const attackerTarget=allocateFrontForces(war,live,'attacker'),defenderTarget=allocateFrontForces(war,live,'defender');
-  const attackerAllocation=redeployFrontForces(war,'attacker',attackerTarget),defenderAllocation=redeployFrontForces(war,'defender',defenderTarget);
+  const attackerAllocation=redeployFrontForces(war,'attacker',attackerTarget,graph),defenderAllocation=redeployFrontForces(war,'defender',defenderTarget,graph);
   war.frontAllocations={attacker:attackerAllocation,defender:defenderAllocation,updatedWeek:war.weeks};
   const sectors=Math.max(Object.keys(attackerAllocation).length,Object.keys(defenderAllocation).length,1);
   const battles=Math.min(2,Math.max(1,Math.ceil(sectors*.22)));const attackerFuel=sideMilitaryKeys(war,'attacker').some(k=>fuelReadiness(k)>0),defenderFuel=sideMilitaryKeys(war,'defender').some(k=>fuelReadiness(k)>0);if(!attackerFuel||!defenderFuel){war.lastFrontCheck='Операции остановлены: у одной из сторон закончилось топливо.';continue;}
