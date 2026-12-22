@@ -354,7 +354,7 @@ const STANDARD_MAP_FILES={regions:'./map/region_simple.geojson',countries:'./map
 function showMapImportPrompt(message){
  const box=document.getElementById('loading');
  box.style.display='block';
- box.innerHTML='<div style="max-width:290px"><b style="display:block;margin-bottom:6px">Региональная карта не найдена</b><div style="color:#d0d5d3;margin-bottom:9px">'+escapeHtml(message)+'</div><label for="map-file-input" id="choose-map-file" style="display:inline-block;background:#c7a86a;color:#17232d;border:0;padding:8px 11px;font-weight:bold;cursor:pointer">Загрузить резервный архив .map</label><div style="font-size:10px;color:#aab5b8;margin-top:7px">После импорта карта сохранится в этом браузере и больше не потребует повторной загрузки.</div></div>';
+ box.innerHTML='<div style="max-width:290px"><b style="display:block;margin-bottom:6px">Региональная карта не найдена</b><div style="color:#d0d5d3;margin-bottom:9px">'+escapeHtml(message)+'</div><label for="map-file-input" id="choose-map-file" style="display:inline-block;background:#c7a86a;color:#17232d;border:0;padding:8px 11px;font-weight:bold;cursor:pointer">Загрузить GeoJSON или ZIP</label><div style="font-size:10px;color:#aab5b8;margin-top:7px">После импорта карта сохранится в этом браузере и больше не потребует повторной загрузки.</div></div>';
 }
 document.getElementById('map-file-input').addEventListener('change',async e=>{
  const file=e.target.files?.[0];if(!file)return;
