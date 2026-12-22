@@ -936,7 +936,7 @@ function animateBattleArrow(fromLayer,toLayer,war,side,engaged){
  }catch(error){console.warn('Battle animation skipped',error)}
 }
 function runBattle(war,edge,frontAllocations){
- const counterattack=Math.random()<.22,attackSide=counterattack?'defender':'attacker',defendSide=counterattack?'attacker':'defender';
+ const counterattack=Math.random()<.15,attackSide=counterattack?'defender':'attacker',defendSide=counterattack?'attacker':'defender';
  const attackingState=attackSide==='attacker'?war.attackerState:war.defenderState,defendingState=defendSide==='attacker'?war.attackerState:war.defenderState,target=counterattack?edge.attacker:edge.defender;
  const aTotal=sideArmyTotal(war,attackSide),dTotal=sideArmyTotal(war,defendSide),aIndex=regionLayers.indexOf(counterattack?edge.defender:edge.attacker),dIndex=regionLayers.indexOf(counterattack?edge.attacker:edge.defender),aSector=frontAllocations?.[attackSide]?.[aIndex]||aTotal*.035,dSector=frontAllocations?.[defendSide]?.[dIndex]||dTotal*.035,aEngaged=Math.min(aTotal,Math.max(100,Math.round(aSector*.22))),dEngaged=Math.min(dTotal,Math.max(100,Math.round(dSector*.22)));
  if(aEngaged<100||dEngaged<100)return null;
@@ -948,11 +948,11 @@ function runBattle(war,edge,frontAllocations){
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
  const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.46;if(k==='TUR')modifier*=.54;if(k==='FRA')modifier*=1.12;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;const supply=k==='RUSSIAN_EMPIRE'?Number(s.supply??1):1,fuel=fuelReadiness(k),metal=metalReadiness(k);let armor=1;if(eventState.flags['vezdekhod_mass_production']&&k==='RUSSIAN_EMPIRE')armor*=1.04;if(eventState.flags['mark_iv_mass_production']&&(k==='GBR'||k==='BRITISH_EMPIRE'))armor*=1.05;if(eventState.flags['a7v_mass_production']&&k==='DEU')armor*=1.03;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier*armor*supply*(.18+.82*fuel)*(.2+.8*metal)*(k==='RUSSIAN_EMPIRE'&&side===attackSide&&currentGameDate().getUTCFullYear()===1914?1.18:1)},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(['SRB','MNE'].includes(target.feature.properties.cid)&&keys.includes(target.feature.properties.cid))value*=1.65}if(side===attackSide&&isMountainRegion(target.feature))value*=.58;if(edge.seaCrossing&&side===attackSide)value*=.62;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
- const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.28,won=Math.random()<as/(as+ds),intensity=.006+Math.random()*.012;
+ const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.15,won=Math.random()<as/(as+ds),intensity=.006+Math.random()*.012;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
  const year=Number(currentGameDate()?.getUTCFullYear?.()||1914);
- const advanceChance=year<=1914?.52:year===1915?.48:year===1916?.52:.60;
+ const advanceChance=year<=1914?.68:year===1915?.64:year===1916?.66:.70;
  if(won&&Math.random()<advanceChance){captured=target.feature.properties.name||'провинция';/* Tactical victory does not guarantee occupation: advances require follow-up, reserves and supply. */const winningFrontLayer=counterattack?edge.defender:edge.attacker;const newOwner=winningFrontLayer?.feature?.properties?.cid;if(newOwner&&changeRegionOwner(target,newOwner))getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
  const mountainNote=isMountainRegion(target.feature)?' • горный участок: наступление ×0,58, оборона ×1,85':'';const russianSupplyNote=(war.attackerState==='RUSSIAN_EMPIRE'||war.defenderState==='RUSSIAN_EMPIRE')?' • снабжение русской армии '+Math.round(getMilitaryState('RUSSIAN_EMPIRE').supply*100)+'%'+(getMilitaryState('RUSSIAN_EMPIRE').supply<.62?' — кризис транспорта, Великое отступление':''):'';const text=(won?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+mountainNote+'; потери стороны наступления '+fmtThousands(aLoss)+' тыс., обороны '+fmtThousands(dLoss)+' тыс.'+russianSupplyNote+(captured?'; провинция занята':'');
  battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});if(typeof renderWarNewspaper==='function')renderWarNewspaper();return{attackerWins:won,aLoss,dLoss,captured,counterattack}
@@ -975,7 +975,7 @@ async function processMilitaryWeek(event){
   const attackerAllocation=redeployFrontForces(war,'attacker',attackerTarget,graph),defenderAllocation=redeployFrontForces(war,'defender',defenderTarget,graph);
   war.frontAllocations={attacker:attackerAllocation,defender:defenderAllocation,updatedWeek:war.weeks};
   const sectors=Math.max(Object.keys(attackerAllocation).length,Object.keys(defenderAllocation).length,1);
-  const battles=Math.min(5,Math.max(1,Math.ceil(sectors*.34)));const attackerFuel=sideMilitaryKeys(war,'attacker').some(k=>fuelReadiness(k)>0),defenderFuel=sideMilitaryKeys(war,'defender').some(k=>fuelReadiness(k)>0);if(!attackerFuel||!defenderFuel){war.lastFrontCheck='Операции остановлены: у одной из сторон закончилось топливо.';continue;}
+  const battles=Math.min(10,Math.max(2,Math.ceil(sectors*.5)));const attackerFuel=sideMilitaryKeys(war,'attacker').some(k=>fuelReadiness(k)>0),defenderFuel=sideMilitaryKeys(war,'defender').some(k=>fuelReadiness(k)>0);if(!attackerFuel||!defenderFuel){war.lastFrontCheck='Операции остановлены: у одной из сторон закончилось топливо.';continue;}
   for(let n=0;n<battles;n++){
    live=currentFrontEdges(war,graph);if(!live.length)break;
    const edge=chooseFrontEdge(live,attackerAllocation,defenderAllocation);
@@ -1079,6 +1079,7 @@ function eventStillOwns(cid){return (regionByCid[cid]||[]).some(l=>l.feature.pro
 function eventCoalition(cid){
  const central=['DEU','AUT','HUN','BIH','TUR','BGR','FIN','SWE'];
  const entente=['FRA','GBR','RUS','SRB','BEL','ROU','GRC','PRT','CZE','SVK','USA','JPN','MNE'];
+ if(cid==='HUN'&&eventState.flags.hungary_independent)return null;
  if(cid==='ITA')return eventState.flags.italy_central?'central':eventState.flags.italy_entente?'entente':null;
  if(cid==='ESP'||cid==='SPA')return eventState.flags.spain_central?'central':eventState.flags.spain_entente?'entente':null;
  if(central.includes(cid))return'central';if(entente.includes(cid))return'entente';return null;
@@ -1143,7 +1144,7 @@ function startBolshevikRevolution(){
  if(loyalParts.length)startMilitaryWar({type:'civil_war',attacker:red,defenderParts:loyalParts});
  buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();renderMilitaryPanel();
 }
-function eventIndependence(cid,name,flag){if(!regionByCid[cid]||stateOverrides[cid]?.independent)return;const parent=stateParent(cid);if(!compositeStates[parent]){eventState.flags[flag]=true;return}const loyal=stateParts(parent).filter(x=>x!==cid);stateOverrides[cid]={independent:true,name,color:'#8a5d9b'};localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));eventState.flags[flag]=true;regionByCid[cid].forEach(l=>l.setStyle(styleRegion(l.feature)));buildList();populateWarSelectors();refreshPoliticalMap();if(loyal.length)startMilitaryWar({type:'independence',attacker:cid,loyalistParts:loyal})}
+function eventIndependence(cid,name,flag){if(!regionByCid[cid]||stateOverrides[cid]?.independent)return;const parent=stateParent(cid);if(!compositeStates[parent]){eventState.flags[flag]=true;return}const loyal=stateParts(parent).filter(x=>x!==cid);stateOverrides[cid]={independent:true,name,color:'#8a5d9b'};for(const war of activeWars){war.attackerCids=(war.attackerCids||[]).filter(x=>x!==cid);war.defenderCids=(war.defenderCids||[]).filter(x=>x!==cid)}localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));eventState.flags[flag]=true;regionByCid[cid].forEach(l=>l.setStyle(styleRegion(l.feature)));buildList();populateWarSelectors();refreshPoliticalMap();if(loyal.length)startMilitaryWar({type:'independence',attacker:cid,loyalistParts:loyal});persistMilitary();renderMilitaryPanel()}}
 function eventCreateYugoslavPartition(){
  const transfer=(from,names,to)=>{const wanted=new Set(names.map(x=>x.trim().toLowerCase()));for(const layer of [...(regionByCid[from]||[])]){const name=String(layer.feature.properties.name||'').trim().toLowerCase();if(wanted.has(name))changeRegionOwner(layer,to)}};
  for(const cid of ['MNE'])for(const layer of [...(regionByCid[cid]||[])])changeRegionOwner(layer,'SRB');
