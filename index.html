@@ -916,7 +916,10 @@ function pumpDivisionTransferQueue(){
  }
 }
 function animateDivisionTransfer(fromIndex,toIndex,count,side,graph){
- divisionTransferQueue.push({fromIndex,toIndex,count,side,graph});
+ const same=divisionTransferQueue.findIndex(job=>job.fromIndex===fromIndex&&job.toIndex===toIndex&&job.side===side);
+ if(same>=0){const job=divisionTransferQueue.splice(same,1)[0];job.count+=count;job.graph=graph;divisionTransferQueue.push(job)}
+ else divisionTransferQueue.push({fromIndex,toIndex,count,side,graph});
+ if(divisionTransferQueue.length>8)divisionTransferQueue.splice(0,divisionTransferQueue.length-8);
  pumpDivisionTransferQueue();
 }
 async function runDivisionTransferAnimation({fromIndex,toIndex,count,side,graph}){
