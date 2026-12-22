@@ -1297,13 +1297,13 @@ function eventApplyPostwarSettlement(){
  eventCreateNamedCountry('DAN','Вольный город Данциг','#7d8f9a',['Danzig'],['DEU'],'danzig_free_city');
  // Saint-Germain, Trianon and the dissolution of Austria-Hungary.
  eventIndependence('HUN','Венгерское королевство','hungary_independent',true);
- eventIndependence('CZE','Чехословакия','czechoslovakia_independent');
- eventIndependence('SVK','Чехословакия','czechoslovakia_independent');
- eventTransferNamedRegions(['South Tyrol','South Tirol','Trentino','Trieste','Istria','Gorizia'],'ITA',['AUT','HUN']);
- eventTransferNamedRegions(['Transylvania','Siebenburgen','Bukovina','Bucovina','Maramures','Crisana'],'ROU',['HUN']);
+ if(!stateOverrides.CZE?.independent)eventCreateNamedCountry('CZE','Чехословакия','#8a5d9b',['Southern Bohemia','North Bohemia','South Sudetenland','North Sudetenland','Moravia','Czeské Slezko','Jihlava','Tešínsko','Southern Slovakia','Eastern Slovakia','Western Slovakia','Bratislava','Zilina','Košice','North Carpathia'],['AUT','HUN'],'czechoslovakia_independent');
+ eventTransferNamedRegions(['Alto Adige','Trentino','Istria','Litoral','Zara'],'ITA',['AUT','HUN']);
+ eventTransferNamedRegions(['Bukovina','North Bucovina'],'ROU',['AUT']);
+ eventTransferNamedRegions(['Southern Transylvania','Northern Transylvania','Crisana','Banat','Miercurea Ciuc','Sfântu Gheorghe'],'ROU',['HUN']);
  eventTransferNamedRegions(['Backa','West Banat','Southern Vojvodina'],'YUG',['HUN']);
  // Neuilly: Bulgaria cedes Western Thrace to Greece.
- eventTransferNamedRegions(['Western Thrace','West Thrace','Dedeagach','Dedeagac'],'GRC',['BGR']);
+ eventTransferNamedRegions(['Thrace'],'GRC',['BGR']);
  // Historical Yugoslav unification, if Serbia and the southern Slav lands remain available.
  if(eventHas('SRB')&&!eventState.flags['yugoslavia_formed'])eventCreateHistoricalYugoslavia();
  eventState.flags['postwar_settlement_applied']=true;
