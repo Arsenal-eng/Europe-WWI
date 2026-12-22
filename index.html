@@ -701,6 +701,46 @@ function allocateFrontForces(war,edges,side){
  list.sort((a,b)=>b.weight-a.weight).forEach(x=>{if(remainder>0){x.troops++;remainder--}});
  return Object.fromEntries(list.map(x=>[x.index,x.troops]));
 }
+function animateDivisionTransfer(fromIndex,toIndex,count,side){
+ try{
+  const from=regionLayers[fromIndex],to=regionLayers[toIndex];if(!from||!to||count<1)return;
+  const a=from.getBounds().getCenter(),b=to.getBounds().getCenter();
+  const color=side==='attacker'?'#d8a43b':'#668fc4';
+  const line=L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{color,weight:3,opacity:.85,dashArray:'8 9',lineCap:'round'}).addTo(battleAnimationLayer);
+  const icon=L.marker(a,{interactive:false,zIndexOffset:3200,icon:L.divIcon({className:'',html:'<div style="font-size:25px;filter:drop-shadow(1px 2px 2px #000)">🚂</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(battleAnimationLayer);
+  const label=L.marker([(a.lat+b.lat)/2,(a.lng+b.lng)/2],{interactive:false,zIndexOffset:3300,icon:L.divIcon({className:'',html:'<div style="white-space:nowrap;background:#20201ddd;border:1px solid '+color+';border-radius:5px;padding:2px 5px;color:#fff;font:bold 11px Arial">↗ '+Math.round(count).toLocaleString('ru-RU')+' штыков</div>',iconSize:[90,22],iconAnchor:[45,11]})}).addTo(battleAnimationLayer);
+  const started=performance.now(),duration=2600;
+  function frame(now){
+   const t=Math.min(1,(now-started)/duration);
+   icon.setLatLng([a.lat+(b.lat-a.lat)*t,a.lng+(b.lng-a.lng)*t]);
+   if(t<1)requestAnimationFrame(frame);
+   else setTimeout(()=>[line,icon,label].forEach(x=>battleAnimationLayer.removeLayer(x)),500);
+  }
+  requestAnimationFrame(frame);
+ }catch(error){console.warn('Division transfer animation skipped',error)}
+}
+function redeployFrontForces(war,side,target){
+ const previous=war.frontAllocations?.[side],current={...target};
+ if(!previous||!Object.keys(previous).length)return current;
+ const indices=[...new Set([...Object.keys(previous),...Object.keys(target)])].map(Number).filter(i=>regionLayers[i]);
+ const delta=new Map(indices.map(i=>[i,(Number(previous[i])||0)-(Number(target[i])||0)]));
+ const donors=indices.filter(i=>delta.get(i)>0).sort((a,b)=>delta.get(b)-delta.get(a));
+ const receivers=indices.filter(i=>delta.get(i)<0).sort((a,b)=>delta.get(a)-delta.get(b));
+ // Перебрасывается только часть требуемых сил за неделю: марш и железная дорога требуют времени.
+ for(const to of receivers){
+  let need=Math.round(-delta.get(to)*.55);
+  for(const from of donors){
+   if(need<=0)break;
+   const available=Math.max(0,delta.get(from)),move=Math.min(available,need);
+   if(move<1)continue;
+   current[from]=(Number(current[from])||0)+move;
+   current[to]=(Number(current[to])||0)-move;
+   delta.set(from,available-move);need-=move;
+   animateDivisionTransfer(from,to,move,side);
+  }
+ }
+ return current;
+}
 function chooseFrontEdge(edges,attackerAllocation,defenderAllocation){
  const weighted=edges.map(edge=>{
   const ai=regionLayers.indexOf(edge.attacker),di=regionLayers.indexOf(edge.defender);
@@ -787,7 +827,8 @@ async function processMilitaryWeek(event){
   // Штаб сначала распределяет дивизии по секторам фронта, а затем выбирает,
   // где сосредоточить усилия. Все границы не атакуют одновременно.
   let live=currentFrontEdges(war,graph);
-  const attackerAllocation=allocateFrontForces(war,live,'attacker'),defenderAllocation=allocateFrontForces(war,live,'defender');
+  const attackerTarget=allocateFrontForces(war,live,'attacker'),defenderTarget=allocateFrontForces(war,live,'defender');
+  const attackerAllocation=redeployFrontForces(war,'attacker',attackerTarget),defenderAllocation=redeployFrontForces(war,'defender',defenderTarget);
   war.frontAllocations={attacker:attackerAllocation,defender:defenderAllocation,updatedWeek:war.weeks};
   const sectors=Math.max(Object.keys(attackerAllocation).length,Object.keys(defenderAllocation).length,1);
   const battles=Math.min(2,Math.max(1,Math.ceil(sectors*.22)));
