@@ -955,7 +955,7 @@ function runBattle(war,edge,frontAllocations){
  const advanceChance=year<=1914?.38:year===1915?.46:year===1916?.54:.62;
  if(won&&Math.random()<advanceChance){captured=target.feature.properties.name||'провинция';/* Tactical victory does not guarantee occupation: advances require follow-up, reserves and supply. */const winningFrontLayer=counterattack?edge.defender:edge.attacker;const newOwner=winningFrontLayer?.feature?.properties?.cid;if(newOwner&&changeRegionOwner(target,newOwner))getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
  const mountainNote=isMountainRegion(target.feature)?' • горный участок: наступление ×0,58, оборона ×1,85':'';const russianSupplyNote=(war.attackerState==='RUSSIAN_EMPIRE'||war.defenderState==='RUSSIAN_EMPIRE')?' • снабжение русской армии '+Math.round(getMilitaryState('RUSSIAN_EMPIRE').supply*100)+'%'+(getMilitaryState('RUSSIAN_EMPIRE').supply<.62?' — кризис транспорта, Великое отступление':''):'';const text=(won?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+mountainNote+'; потери стороны наступления '+fmtThousands(aLoss)+' тыс., обороны '+fmtThousands(dLoss)+' тыс.'+russianSupplyNote+(captured?'; провинция занята':'');
- battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});return{attackerWins:won,aLoss,dLoss,captured,counterattack}
+ battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});if(typeof renderWarNewspaper==='function')renderWarNewspaper();return{attackerWins:won,aLoss,dLoss,captured,counterattack}
 }
 async function processMilitaryWeek(event){
  if(!activeWars.some(w=>w.status==='active'))return;
@@ -1172,7 +1172,7 @@ const CUSTOM_EVENTS_KEY='wwi-custom-events-v1';
  };
  const eventStories=(eventState.history||[]).slice(-6).reverse().map(x=>({title:x.title,date:x.date,desc:x.mapNote||'Событие изменило политическую и военную обстановку в Европе.',id:x.id}));
  const battleStories=(battleLog||[]).slice(-3).reverse().map(x=>({title:x.text||'Сообщение с фронта',date:date.toISOString().slice(0,10),desc:'Оперативная сводка: положение войск и результаты боевых действий.',id:'battle'}));
- const all=[...eventStories,...battleStories].slice(0,3);
+ const all=[...eventStories,...battleStories].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3);
  if(!all.length){stories.innerHTML='<div class="newspaper-empty">Европа ожидает развития событий. Редакция следит за дипломатическими переговорами и передвижениями армий.</div>';return}
  stories.innerHTML=all.map(x=>'<article class="newspaper-story"><img loading="lazy" src="'+imageFor(x.id,x.title)+'" alt="Историческая фотография эпохи Первой мировой войны" onerror="this.src=\'https://commons.wikimedia.org/wiki/Special:FilePath/SoldiersWWI.jpg\'"><div><h3>'+escapeHtml(x.title)+'</h3><p>'+escapeHtml(x.desc)+'</p><time>'+escapeHtml(x.date)+'</time></div></article>').join('');
 }
