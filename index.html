@@ -1015,7 +1015,13 @@ const EVENT_CATALOG=[
  {id:'hungarian_revolt',title:'Венгрия выходит из Австро-Венгрии',date:'1918-10-25',before:30,after:30,chance:.55,condition:()=>eventHas('HUN')&&!stateOverrides.HUN?.independent&&(eventState.flags['central_defeat']||countryWarWeeks('AUT')>=155||countryExhausted('AUT',.32,900)),setFlags:['hungarian_revolt'],effect:()=>eventIndependence('HUN','Венгерское королевство','hungary_independent')},
  {id:'czech_revolt',title:'Чешское восстание против австро-венгерской власти',date:'1918-10-20',before:30,after:30,chance:.38,condition:()=>eventHas('AUT')&&!eventState.flags['czechoslovakia_independent']&&(eventState.flags['central_defeat']||countryWarWeeks('AUT')>=150||countryExhausted('AUT',.35,800)),forbidsFlags:['czechoslovakia_independent'],setFlags:['czech_revolt']},
  {id:'czechoslovakia',title:'Провозглашение независимости Чехословакии',mapNote:'Чешские и словацкие земли не выделены в LOT4 отдельными CID; событие пока не создаёт новую территорию на карте.',date:'1918-10-28',before:30,after:30,chance:.80,condition:()=>eventHas('AUT')&&(eventState.flags['central_defeat']||countryWarWeeks('AUT')>=150||countryExhausted('AUT',.35,800)),setFlags:['czechoslovakia_independent','czechoslovakia_entente'],effect:()=>{eventIndependence('CZE','Чехословакия','czechoslovakia_independent');eventIndependence('SVK','Чехословакия','czechoslovakia_independent')}},
- {id:'yugoslavia',title:'Послевоенное устройство южнославянских земель',date:'1918-12-01',before:30,after:30,chance:.85,condition:()=>eventHas('SRB')&&eventStillOwns(eventFindCid(['SRB']))&&!eventState.flags['serbia_capitulated']&&!activeWars.some(w=>w.status==='active'&&(w.attackerCids.includes('SRB')||w.defenderCids.includes('SRB'))),outcomes:[{weight:.50,label:'Создано Королевство сербов, хорватов и словенцев',flag:'yugoslavia_formed',mapNote:'Исторический вариант: южнославянские земли объединяются в единое королевство.',effect:()=>{eventState.flags['yugoslavia_formed']=true}},{weight:.50,label:'Сербия расширяется, Хорвасловения становится отдельным государством',flag:'yugoslav_partition',mapNote:'Сербия получает Воеводину, Черногорию и Боснию; Хорватия, Словения и Герцеговина объединяются в Хорвасловению.',effect:()=>eventCreateYugoslavPartition()}]},
+ {id:'yugoslavia',title:'Послевоенное устройство южнославянских земель',date:'1918-12-01',before:30,after:30,chance:.85,condition:()=>eventHas('SRB')&&eventStillOwns(eventFindCid(['SRB']))&&!eventState.flags['serbia_capitulated']&&!activeWars.some(w=>w.status==='active'&&(w.attackerCids.includes('SRB')||w.defenderCids.includes('SRB'))),outcomes:[{weight:.50,label:'Создано Королевство сербов, хорватов и словенцев',flag:'yugoslavia_formed',mapNote:'Исторический вариант: южнославянские земли объединяются в единое королевство.',effect:()=>eventCreateHistoricalYugoslavia()},{weight:.50,label:'Сербия расширяется, Хорвасловения становится отдельным государством',flag:'yugoslav_partition',mapNote:'Сербия получает Воеводину, Черногорию и Боснию; Хорватия, Словения и Герцеговина объединяются в Хорвасловению.',effect:()=>eventCreateYugoslavPartition()}]},
+ {id:'armistice_1918',title:'Компьенское перемирие: прекращение боевых действий на Западном фронте',date:'1918-11-11',before:0,after:2,chance:1,setFlags:['armistice_1918'],effect:()=>{eventState.flags['central_defeat']=true;for(const war of activeWars){if(war.status!=='active')continue;const ids=[...(war.attackerCids||[]),...(war.defenderCids||[])].map(stateParent);if(ids.some(x=>['DEU','AUSTRO_HUNGARY','BGR','TUR'].includes(x))){war.status='ended';war.result='Компьенское перемирие, 11 ноября 1918 года'}}persistMilitary()}},
+ {id:'versailles_treaty',title:'Версальский мирный договор с Германией',date:'1919-06-28',before:0,after:2,chance:1,requiresFlags:['armistice_1918'],setFlags:['versailles_treaty'],effect:()=>{eventTransferNamedRegions(['Alsace','Alsace-Lorraine','Lorraine'],'FRA',['DEU']);eventTransferNamedRegions(['Eupen','Malmedy'],'BEL',['DEU']);eventTransferNamedRegions(['North Schleswig','Northern Schleswig','Sonderjylland','Sønderjylland'],'DNK',['DEU']);eventTransferNamedRegions(['Posen','Poznan','West Prussia','Danzig','Pomerelia','Upper Silesia'],'POL',['DEU'])}},
+ {id:'saint_germain_treaty',title:'Сен-Жерменский договор: распад Австро-Венгрии закреплён',date:'1919-09-10',before:0,after:2,chance:1,requiresFlags:['armistice_1918'],setFlags:['saint_germain_treaty'],effect:()=>{eventIndependence('CZE','Чехословакия','czechoslovakia_independent');eventIndependence('SVK','Чехословакия','czechoslovakia_independent');eventTransferNamedRegions(['South Tyrol','South Tirol','Trentino','Trieste','Istria','Gorizia'],'ITA',['AUT','HUN'])}},
+ {id:'trianon_treaty',title:'Трианонский договор: новые границы Венгрии',date:'1920-06-04',before:0,after:2,chance:1,requiresFlags:['saint_germain_treaty'],setFlags:['trianon_treaty'],effect:()=>{eventIndependence('HUN','Венгерское королевство','hungary_independent');eventTransferNamedRegions(['Transylvania','Siebenburgen','Bukovina','Bucovina','Maramures','Crisana'],'ROU',['HUN']);eventTransferNamedRegions(['Backa','West Banat','Southern Vojvodina'],'YUG',['HUN'])}},
+ {id:'neuilly_treaty',title:'Нёйиский договор с Болгарией',date:'1919-11-27',before:0,after:2,chance:1,requiresFlags:['armistice_1918'],setFlags:['neuilly_treaty'],effect:()=>eventTransferNamedRegions(['Western Thrace','West Thrace','Dedeagach','Dedeagac'],'GRC',['BGR'])},
+ {id:'lausanne_treaty',title:'Лозаннский договор: окончательное урегулирование турецких границ',date:'1923-07-24',before:0,after:2,chance:1,requiresFlags:['armistice_1918'],setFlags:['lausanne_treaty'],effect:()=>{eventState.flags['postwar_settlement_applied']=true;persistEvents()}},
  {id:'finland',title:'Финляндия вступает в войну против России на стороне Центральных держав, добиваясь закрепления независимости',date:'1918-01-27',before:30,after:30,chance:.15,condition:()=>eventHas('FIN')&&(eventState.flags['russian_crisis']||eventState.flags['bolshevik_revolution']),setFlags:['finland_independence_war'],effect:()=>{eventState.flags['finland_independent']=true;eventIndependence('FIN','Финляндская республика','finland_independent')}},
  {id:'poland',title:'Польша провозглашает независимость',date:'1918-11-11',before:30,after:30,chance:.10,condition:()=>eventHas('POL')&&!stateOverrides.POL?.independent&&(eventState.flags['russian_empire_collapsed']||eventState.flags['central_defeat']||eventState.flags['bolshevik_revolution']),setFlags:['poland_independent'],effect:()=>eventIndependence('POL','Королевство Польское','poland_independent')},
  {id:'estonia',title:'Эстония провозглашает независимость',mapNote:'В LOT4 Эстония не выделена отдельным набором провинций; событие пока отражается в хронике, без перекраски территории.',date:'1918-02-24',before:30,after:30,chance:.05,condition:()=>eventHas('RUS')&&eventState.flags['russian_crisis'],setFlags:['estonia_independent'],effect:()=>eventIndependence('EST','Эстония','estonia_independent')},
@@ -1158,6 +1164,57 @@ function eventCreateYugoslavPartition(){
  eventState.flags['serbia_expanded']=true;
  eventState.flags['horvaslovenia_formed']=true;
  buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();
+}
+
+function eventTransferNamedRegions(names,toCid,fromCids){
+ const wanted=new Set(names.map(x=>String(x).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()));
+ let moved=0;
+ for(const layer of [...regionLayers]){
+  const p=layer.feature?.properties||{},name=String(p.name||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+  if((!fromCids||fromCids.includes(p.cid))&&wanted.has(name)){if(changeRegionOwner(layer,toCid))moved++}
+ }
+ return moved;
+}
+function eventCreateHistoricalYugoslavia(){
+ if(!colors.YUG)colors.YUG='#6d9b78';
+ sourceCountry.YUG='Королевство сербов, хорватов и словенцев';
+ stateOverrides.YUG={independent:true,name:'Королевство сербов, хорватов и словенцев',color:'#6d9b78'};
+ for(const cid of ['MNE'])for(const layer of [...(regionByCid[cid]||[])])changeRegionOwner(layer,'YUG');
+ eventTransferNamedRegions(['Bosnia','Bosnia Krajina','North Bosnia','Podrinje','Tropolje','Herzegovina','Cattaro','Central Croatian','Slavonia','Border Croatia','Zagreb','New Border Slavonia','North Dalmatia','South Dalmatia','Rijeka','Krain','Ljubljana','Prekmurje','Litoral','Istria','Zara','Ragusa'],'YUG',['AUT','HUN','BIH','DAL','HER']);
+ eventState.flags['yugoslavia_formed']=true;
+ localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
+ buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();
+}
+function eventApplyPostwarSettlement(){
+ if(eventState.flags['postwar_settlement_applied'])return;
+ // Armistice and peace treaties close the European war; Russian civil-war records remain separate.
+ for(const war of activeWars){
+  if(war.status!=='active')continue;
+  const ids=[...(war.attackerCids||[]),...(war.defenderCids||[])].map(stateParent);
+  if(ids.some(x=>['DEU','AUSTRO_HUNGARY','BGR','TUR'].includes(x))){
+   war.status='ended';war.result='Перемирие и послевоенные мирные договоры 1918–1923 годов';
+  }
+ }
+ if(!colors.YUG)colors.YUG='#6d9b78';
+ // Versailles: Germany loses Alsace-Lorraine, Eupen-Malmedy, North Schleswig and Polish borderlands.
+ eventTransferNamedRegions(['Alsace','Alsace-Lorraine','Lorraine','Eupen','Malmedy'],'FRA',['DEU']);
+ eventTransferNamedRegions(['Eupen','Malmedy'],'BEL',['DEU']);
+ eventTransferNamedRegions(['North Schleswig','Northern Schleswig','Sonderjylland','Sønderjylland'],'DNK',['DEU']);
+ eventTransferNamedRegions(['Posen','Poznan','West Prussia','Danzig','Pomerelia','Upper Silesia'],'POL',['DEU']);
+ // Saint-Germain, Trianon and the dissolution of Austria-Hungary.
+ eventIndependence('HUN','Венгерское королевство','hungary_independent');
+ eventIndependence('CZE','Чехословакия','czechoslovakia_independent');
+ eventIndependence('SVK','Чехословакия','czechoslovakia_independent');
+ eventTransferNamedRegions(['South Tyrol','South Tirol','Trentino','Trieste','Istria','Gorizia'],'ITA',['AUT','HUN']);
+ eventTransferNamedRegions(['Transylvania','Siebenburgen','Bukovina','Bucovina','Maramures','Crisana'],'ROU',['HUN']);
+ eventTransferNamedRegions(['Backa','West Banat','Southern Vojvodina'],'YUG',['HUN']);
+ // Neuilly: Bulgaria cedes Western Thrace to Greece.
+ eventTransferNamedRegions(['Western Thrace','West Thrace','Dedeagach','Dedeagac'],'GRC',['BGR']);
+ // Historical Yugoslav unification, if Serbia and the southern Slav lands remain available.
+ if(eventHas('SRB')&&!eventState.flags['yugoslavia_formed'])eventCreateHistoricalYugoslavia();
+ eventState.flags['postwar_settlement_applied']=true;
+ eventState.flags['central_defeat']=true;
+ persistEvents();persistMilitary();buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();renderMilitaryPanel();
 }
 const savedEventState=readLocalJSON('wwi-event-state-v1',{});
 let eventState={
