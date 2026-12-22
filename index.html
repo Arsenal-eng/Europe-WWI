@@ -1245,7 +1245,7 @@ function eventCreateYugoslavPartition(){
  transfer('BIH',['Herzegovina'],'HSL');
  eventState.flags['serbia_expanded']=true;
  eventState.flags['horvaslovenia_formed']=true;
- buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();
+ buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();persistMilitary();
 }
 
 function eventTransferNamedRegions(names,toCid,fromCids){
@@ -1255,6 +1255,7 @@ function eventTransferNamedRegions(names,toCid,fromCids){
   const p=layer.feature?.properties||{},name=String(p.name||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if((!fromCids||fromCids.includes(p.cid))&&wanted.has(name)){if(changeRegionOwner(layer,toCid))moved++}
  }
+ if(moved)persistMilitary();
  return moved;
 }
 
