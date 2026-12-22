@@ -952,7 +952,7 @@ function runBattle(war,edge,frontAllocations){
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
  const year=Number(currentGameDate()?.getUTCFullYear?.()||1914);
- const advanceChance=year<=1914?.38:year===1915?.46:year===1916?.54:.62;
+ const advanceChance=year<=1914?.52:year===1915?.48:year===1916?.52:.60;
  if(won&&Math.random()<advanceChance){captured=target.feature.properties.name||'провинция';/* Tactical victory does not guarantee occupation: advances require follow-up, reserves and supply. */const winningFrontLayer=counterattack?edge.defender:edge.attacker;const newOwner=winningFrontLayer?.feature?.properties?.cid;if(newOwner&&changeRegionOwner(target,newOwner))getMilitaryState(militaryStateKey(newOwner)).territoryCaptured++}
  const mountainNote=isMountainRegion(target.feature)?' • горный участок: наступление ×0,58, оборона ×1,85':'';const russianSupplyNote=(war.attackerState==='RUSSIAN_EMPIRE'||war.defenderState==='RUSSIAN_EMPIRE')?' • снабжение русской армии '+Math.round(getMilitaryState('RUSSIAN_EMPIRE').supply*100)+'%'+(getMilitaryState('RUSSIAN_EMPIRE').supply<.62?' — кризис транспорта, Великое отступление':''):'';const text=(won?(counterattack?'Успешный контрудар':'Успешное наступление'):(counterattack?'Контрудар отражён':'Оборона удержала провинцию'))+': '+(target.feature.properties.name||'провинция')+mountainNote+'; потери стороны наступления '+fmtThousands(aLoss)+' тыс., обороны '+fmtThousands(dLoss)+' тыс.'+russianSupplyNote+(captured?'; провинция занята':'');
  battleLog.push({attackerState:war.attackerState,defenderState:war.defenderState,text});if(typeof renderWarNewspaper==='function')renderWarNewspaper();return{attackerWins:won,aLoss,dLoss,captured,counterattack}
@@ -975,7 +975,7 @@ async function processMilitaryWeek(event){
   const attackerAllocation=redeployFrontForces(war,'attacker',attackerTarget,graph),defenderAllocation=redeployFrontForces(war,'defender',defenderTarget,graph);
   war.frontAllocations={attacker:attackerAllocation,defender:defenderAllocation,updatedWeek:war.weeks};
   const sectors=Math.max(Object.keys(attackerAllocation).length,Object.keys(defenderAllocation).length,1);
-  const battles=Math.min(2,Math.max(1,Math.ceil(sectors*.22)));const attackerFuel=sideMilitaryKeys(war,'attacker').some(k=>fuelReadiness(k)>0),defenderFuel=sideMilitaryKeys(war,'defender').some(k=>fuelReadiness(k)>0);if(!attackerFuel||!defenderFuel){war.lastFrontCheck='Операции остановлены: у одной из сторон закончилось топливо.';continue;}
+  const battles=Math.min(5,Math.max(1,Math.ceil(sectors*.34)));const attackerFuel=sideMilitaryKeys(war,'attacker').some(k=>fuelReadiness(k)>0),defenderFuel=sideMilitaryKeys(war,'defender').some(k=>fuelReadiness(k)>0);if(!attackerFuel||!defenderFuel){war.lastFrontCheck='Операции остановлены: у одной из сторон закончилось топливо.';continue;}
   for(let n=0;n<battles;n++){
    live=currentFrontEdges(war,graph);if(!live.length)break;
    const edge=chooseFrontEdge(live,attackerAllocation,defenderAllocation);
