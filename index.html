@@ -905,13 +905,14 @@ function startBolshevikRevolution(){
  sourceCountry[red]='Советская Россия';
  const loyalParts=stateParts(parent);
  const rus=getMilitaryState(parent),rebel=getMilitaryState(red);
- const transferred=Math.max(90,Math.round(rus.fielded*.22));
- rus.fielded=Math.max(0,rus.fielded-transferred);
- rebel.maxMobilization=Math.max(350,Math.round(rus.maxMobilization*.28));
- rebel.fielded=transferred;
- rebel.mobilizationPerWeek=Math.max(18,Math.round(rus.mobilizationPerWeek*.22));
- rebel.modernization=Math.max(.35,rus.modernization*.82);
- rebel.artillery=Math.max(.25,rus.artillery*.65);
+ // Deliberate gameplay balance: the imperial army keeps its full strength.
+ // The Red side receives a large independent force pool to make the civil war a major conflict.
+ const redInitialForce=Math.max(650,Math.round(rus.fielded*.78));
+ rebel.maxMobilization=Math.max(2200,Math.round(rus.maxMobilization*.78));
+ rebel.fielded=redInitialForce;
+ rebel.mobilizationPerWeek=Math.max(95,Math.round(rus.mobilizationPerWeek*.72));
+ rebel.modernization=Math.max(.68,rus.modernization*.92);
+ rebel.artillery=Math.max(.62,rus.artillery*.88);
  rebel.startedMobilizing=true;
  for(const item of selected)changeRegionOwner(item.layer,red);
  eventState.flags['bolshevik_revolution_started']=true;
