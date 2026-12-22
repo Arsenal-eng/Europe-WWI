@@ -317,7 +317,7 @@ async function importMapFile(file){
  mapLog('Выбран файл '+file.name+', размер '+file.size+' байт.');
  const parseGeoJSON=async(blob,name)=>{mapLog('Читаю '+name+'…');const value=JSON.parse(await blob.text());if(value.type!=='FeatureCollection'||!Array.isArray(value.features))throw Error(name+' не является GeoJSON FeatureCollection.');mapLog(name+': '+value.features.length+' объектов.');return value};
  let r,c,city;
- if(/\\.(geojson|json)$/i.test(file.name)){
+ if(/\.(geojson|json)$/i.test(file.name)){
   const single=await parseGeoJSON(file,file.name);
   const polygonFeatures=single.features.filter(f=>['Polygon','MultiPolygon'].includes(f.geometry?.type));
   const pointFeatures=single.features.filter(f=>f.geometry?.type==='Point');
