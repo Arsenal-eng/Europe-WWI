@@ -306,7 +306,7 @@ async function displayMapData(data){
  const status=document.getElementById('map-render-status');
  if(status){status.style.display='block';status.textContent='Данные загружены: '+regions.length+' регионов, '+countries.length+' стран, '+mapCities.length+' городов. Слоёв регионов: '+regionLayers.length+'. Пересчитываю отображение…';}
  document.getElementById('loading').style.display='none';
- requestAnimationFrame(()=>{map.invalidateSize({pan:false});map.fitBounds([[-12,-25],[82,180]],{padding:[8,8]});requestAnimationFrame(()=>{map.invalidateSize({pan:false});if(status){const size=map.getSize();status.textContent='Карта: '+regionLayers.length+' регионов отрисовано; размер области '+size.x+'×'+size.y+' px.';}});});
+ requestAnimationFrame(()=>{map.invalidateSize({pan:false});const bounds=regionLayer.getBounds();if(bounds.isValid()){map.fitBounds(bounds.pad(0.025),{padding:[12,12],maxZoom:5});mapLog('Масштаб установлен по границам загруженных регионов.')}else{mapLog('У регионов не удалось определить географические границы.','ERROR')}requestAnimationFrame(()=>{map.invalidateSize({pan:false});if(status){const size=map.getSize();status.textContent='Карта: '+regionLayers.length+' регионов отрисовано; размер области '+size.x+'×'+size.y+' px.';}mapLog('Размер окна карты: '+map.getSize().x+'×'+map.getSize().y+' px.')});});
  buildAdjacencyGraph().then(()=>seaConnectionLayer.eachLayer(layer=>layer.bringToFront?.())).catch(error=>console.warn('Не удалось построить морские переходы:',error));
  const first=regionLayers.find(l=>l.feature?.properties?.cid==='DEU')||regionLayers[0];if(first)selectRegion(first.feature,first);
  mapLog('Отрисовка завершена. Слоёв регионов: '+regionLayers.length+'.');
