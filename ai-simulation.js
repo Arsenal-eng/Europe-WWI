@@ -145,7 +145,7 @@
    const ratio = countryStrength(attacker) / countryStrength(defender);
    const aggression = HOSTILITY[key] ?? .32;
    const readiness = Math.max(.18, Math.min(1.25, .48 + ratio * .24));
-   const chance = Math.min(.22, (.025 + (relation.tension - base.threshold) * .008) * aggression * readiness);
+   const chance = Math.min(.32, (.06 + (relation.tension - base.threshold) * .008) * aggression * readiness);
    if (Math.random() < chance && declareAiWar(attacker, defender, relation, week)) return { started: true, attacker, defender };
   }
   return { started: false, highest };
