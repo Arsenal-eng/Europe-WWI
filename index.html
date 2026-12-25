@@ -1224,7 +1224,7 @@ function renderEventPanel(){const status=document.getElementById('event-status')
  window.addEventListener('wwi:week',e=>{processHistoricalEvents(e.detail.date);processCustomEvents(e.detail.date);updateMonthlyFuel(e.detail.date);updateMonthlyMetal(e.detail.date);processMilitaryWeek(e.detail).catch(err=>{console.error(err);updateMilitaryStatus('Ошибка военного расчёта: '+err.message)})});
 document.getElementById('historical-game-start').addEventListener('click',()=>{
  if(!window.confirm('Запустить исторический сценарий? Текущая симуляция будет сброшена к 1 января 1914 года.'))return;
- localStorage.setItem('wwi-historical-mode','1');localStorage.removeItem('wwi-auto-events-disabled');
+ localStorage.setItem('wwi-historical-mode','0');localStorage.setItem('wwi-auto-events-disabled','1');if(typeof autoEventsToggle!=='undefined')autoEventsToggle.checked=true;
  gameElapsedRealMs=0;emittedGameWeeks=0;clockSpeedMultiplier=1;clockRunning=true;clockLastFrame=performance.now();
  renderGameClock();window.dispatchEvent(new CustomEvent('wwi:time-reset',{detail:{date:currentGameDate()}}));
  updateMilitaryStatus('Исторический сценарий запущен: 1 января 1914 года. События следуют исторической хронологии.');
@@ -1237,5 +1237,6 @@ window.addEventListener('wwi:time-reset',()=>{
 });
 
 </script>
+<script src="./ai-simulation.js"></script>
 <script src="./music.js"></script>
 </body></html>
