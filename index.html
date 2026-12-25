@@ -1176,6 +1176,7 @@ function executeHistoricalEvent(event,date){
  persistEvents();renderEventPanel()
 }
 function processHistoricalEvents(date){
+ if(localStorage.getItem('wwi-event-mode')==='none')return;
  const historicalMode=localStorage.getItem('wwi-historical-mode')==='1';
  if(localStorage.getItem('wwi-auto-events-disabled')!=='1')for(const event of EVENT_CATALOG){if(historicalMode&&HISTORICAL_EXCLUDED_EVENTS.has(event.id))continue;if(eventState.resolved[event.id])continue;
   if(event.parent&&!eventState.flags['unlocked:'+event.id])continue;
