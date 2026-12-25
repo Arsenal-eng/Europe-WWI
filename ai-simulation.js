@@ -20,7 +20,7 @@
   'DEU|GBR': { tension: 34, growth: .16, attacker: 'DEU', threshold: 92, label: 'Морское и колониальное соперничество' },
   'BGR|SRB': { tension: 40, growth: .24, attacker: 'BGR', threshold: 88, label: 'Балканский территориальный спор' },
   'GRC|TUR': { tension: 38, growth: .20, attacker: 'GRC', threshold: 89, label: 'Эгейский конфликт интересов' },
-  'ROU|AUSTRO_HUNGARY': { tension: 34, growth: .17, attacker: 'ROU', threshold: 91, label: 'Трансильванский вопрос' }
+  'AUSTRO_HUNGARY|ROU': { tension: 34, growth: .17, attacker: 'ROU', threshold: 91, label: 'Трансильванский вопрос' }
  };
  const HOSTILITY = {
   'AUSTRO_HUNGARY|SRB': .92, 'DEU|FRA': .76, 'DEU|RUSSIAN_EMPIRE': .72,
@@ -41,7 +41,7 @@
  function pairKey(a, b) { return [a, b].sort().join('|'); }
  function isLandEdge(i, j) {
   const key = i < j ? i + ',' + j : j + ',' + i;
-  return !window.seaConnectionPairs?.has(key);
+  return !(typeof seaConnectionPairs !== 'undefined' && seaConnectionPairs.has(key));
  }
  function ensureStatus() {
   if (statusNode || !document.getElementById('military-status')) return;
