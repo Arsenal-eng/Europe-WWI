@@ -55,7 +55,7 @@
   if (statusNode) statusNode.textContent = message;
  }
  function addNews(title, description, id) {
-  if (!window.eventState || !Array.isArray(eventState.history)) return;
+  if (typeof eventState === 'undefined' || !Array.isArray(eventState.history)) return;
   eventState.history.push({ id: id || 'ai-diplomacy', title, date: currentGameDate().toISOString().slice(0, 10), mapNote: description });
   if (eventState.history.length > 300) eventState.history.splice(0, eventState.history.length - 300);
   if (typeof persistEvents === 'function') persistEvents();
