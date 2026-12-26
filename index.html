@@ -46,7 +46,7 @@ header{height:54px;padding:0 10px}.brand{font-size:15px}.topright{font-size:10px
 </style>
 </head>
 <body>
-<header><div><div class="brand">EUROPE 1914</div><div class="sub">WWI OBSERVER SIMULATION • ALTERNATE HISTORY</div></div><div class="topright"><span>РЕЖИМ: НАБЛЮДЕНИЕ</span><span class="date" id="game-date">1 ЯНВАРЯ 1914</span><button id="clock-toggle" class="clock-button" type="button">Пауза</button><button id="clock-speed" class="clock-button" type="button" aria-pressed="false">Ускорить ×10</button><button id="clock-reset" class="clock-button" type="button" title="Вернуть время к 1 января 1914">Сброс</button><button id="clock-total-reset" class="clock-button" type="button" title="Удалить все сохранённые данные симуляции и импортированную карту">Тотальный сброс</button></div></header>
+<header><div><div class="brand">EUROPE 1914</div><div class="sub">WWI OBSERVER SIMULATION • ALTERNATE HISTORY</div></div><div class="topright"><span>РЕЖИМ: НАБЛЮДЕНИЕ</span><span class="date" id="game-date">1 ЯНВАРЯ 1914</span><button id="clock-toggle" class="clock-button" type="button">Пауза</button><button id="clock-speed-10" class="clock-button" type="button" aria-pressed="false">×10</button><button id="clock-speed-20" class="clock-button" type="button" aria-pressed="false">×20</button><button id="clock-speed-50" class="clock-button" type="button" aria-pressed="false">×50</button><button id="clock-reset" class="clock-button" type="button" title="Вернуть время к 1 января 1914">Сброс</button><button id="clock-total-reset" class="clock-button" type="button" title="Удалить все сохранённые данные симуляции и импортированную карту">Тотальный сброс</button></div></header>
 <main><div class="desk-stage"><section class="newspaper" aria-label="Последние новости"><div class="newspaper-masthead"><div class="newspaper-name">ЕВРОПЕЙСКИЙ<br>ВЕСТНИК</div><div class="newspaper-meta" id="newspaper-date">СПЕЦИАЛЬНЫЙ ВЫПУСК · 1914</div></div><div class="newspaper-stories" id="newspaper-stories"><div class="newspaper-empty">Ожидание первых известий с европейских фронтов…</div></div></section><div id="map"></div><div class="desk-props" aria-hidden="true"><div class="desk-compass desk-prop"></div><div class="desk-pencil desk-prop"></div><div class="desk-mug desk-prop"></div><div class="desk-paper-note desk-prop"></div></div><div class="desk-controls"><span>РАКУРС</span><button id="desk-tilt-down" type="button">−</button><button id="desk-tilt-up" type="button">+</button><button id="desk-rotate" type="button">↻</button></div><div class="map-mode-toggle"><label><input id="political-map-toggle" type="checkbox"> Политическая карта</label><label><input id="flags-toggle" type="checkbox"> Флаги</label><label><input id="map-effects-toggle" type="checkbox" checked> Эффекты карты и числа</label></div><div id="loading">Загрузка региональной карты LOT4…</div><input id="map-file-input" type="file" accept=".map,.zip,application/zip" hidden></div>
 <aside>
  <div class="section"><div class="eyebrow">Выбранная территория</div><span class="flag" id="flag">🌍</span><h1 id="name">Европа, 1914</h1><div class="muted" id="owner">Выберите регион на карте</div><div class="stats"><div class="stat"><b id="region-count">—</b><small>Регионов</small></div><div class="stat"><b id="country-count">—</b><small>Образований</small></div></div></div>
@@ -339,7 +339,7 @@ let emittedGameWeeks=0;
 const gameDateElement=document.getElementById('game-date');
 const clockToggle=document.getElementById('clock-toggle');
 const clockReset=document.getElementById('clock-reset');
-const clockSpeedButton=document.getElementById('clock-speed');
+const clockSpeedButtons=[10,20,50].map(speed=>({speed,element:document.getElementById('clock-speed-'+speed)}));
 let clockSpeedMultiplier=1;
 const gameDateFormatter=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 function currentGameDate(){return new Date(GAME_START_UTC+gameElapsedRealMs*GAME_DAYS_PER_REAL_MS*86400000)}
@@ -348,11 +348,10 @@ function renderGameClock(){
  gameDateElement.textContent=gameDateFormatter.format(date).toLocaleUpperCase('ru-RU');
  clockToggle.textContent=clockRunning?'Пауза':'Продолжить';
  clockToggle.setAttribute('aria-label',clockRunning?'Приостановить игровое время':'Продолжить игровое время');
- clockSpeedButton.textContent=clockSpeedMultiplier===10?'Обычная скорость ×1':'Ускорить ×10';
- clockSpeedButton.setAttribute('aria-pressed',String(clockSpeedMultiplier===10));
+ clockSpeedButtons.forEach(({speed,element})=>{element.setAttribute('aria-pressed',String(clockSpeedMultiplier===speed));element.style.borderColor=clockSpeedMultiplier===speed?'var(--gold)':'';element.style.color=clockSpeedMultiplier===speed?'var(--gold)':''});
 }
 clockToggle.addEventListener('click',()=>{clockRunning=!clockRunning;clockLastFrame=performance.now();renderGameClock()});
-clockSpeedButton.addEventListener('click',()=>{clockSpeedMultiplier=clockSpeedMultiplier===1?10:1;clockLastFrame=performance.now();renderGameClock()});
+clockSpeedButtons.forEach(({speed,element})=>element.addEventListener('click',()=>{clockSpeedMultiplier=clockSpeedMultiplier===speed?1:speed;clockLastFrame=performance.now();renderGameClock()}));
 clockReset.addEventListener('click',()=>{gameElapsedRealMs=0;emittedGameWeeks=0;clockLastFrame=performance.now();renderGameClock();window.dispatchEvent(new CustomEvent('wwi:time-reset',{detail:{date:currentGameDate()}}))});
 document.getElementById('clock-total-reset').addEventListener('click',async()=>{
  if(!window.confirm('Тотальный сброс удалит импортированную карту, независимости, войны, потери, мобилизацию и все сохранения этой игры в этом браузере. Продолжить?'))return;
