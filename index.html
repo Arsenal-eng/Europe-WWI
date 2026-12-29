@@ -308,7 +308,7 @@ function countryballMarkup(parent,main,url,label){
  const hat=t.hat?(parent==='TUR'?'<span class="accessory" style="background:#b21f2d;color:#f1d49b;border:1px solid #6b1720;border-radius:3px;padding:4px 8px;font-size:9px">OTTOMAN</span>':'<span class="accessory">'+t.hat+'</span>'):'';
  return '<div class="countryball '+(t.sleepy?'sleepy':'')+'"><img src="'+url+'" alt="'+escapeHtml(label)+'" loading="lazy" referrerpolicy="no-referrer">'+hat+(t.monocle?'<span class="monocle"></span>':'')+(t.moustache?'<span class="moustache">〰</span>':'')+(t.headband?'<span class="headband">✥</span>':'')+(t.wrinkles?'<span class="wrinkles"></span>':'')+'</div><span class="ball-label">'+escapeHtml(label)+'</span>';
 }
-let countryballsMode=false;
+
 function setCountryballsMode(enabled){countryballsMode=!!enabled;const b=document.getElementById('countryballs-toggle');if(b){b.textContent='Countryballs: '+(countryballsMode?'вкл.':'выкл.');b.setAttribute('aria-pressed',String(countryballsMode))}buildCountryFlags()}
 document.getElementById('countryballs-toggle')?.addEventListener('click',()=>setCountryballsMode(!countryballsMode));
 function buildCountryFlags(){
@@ -332,7 +332,7 @@ function buildCountryFlags(){
   marker.bindTooltip(escapeHtml(label),{direction:'top',offset:[0,-12]});
   flagsLayer.addLayer(marker);
  }
- if(document.getElementById('flags-toggle')?.checked)flagsLayer.addTo(map);
+ if(document.getElementById('flags-toggle')?.checked||countryballsMode)flagsLayer.addTo(map);
 }
 function cityDefenseClass(region){
  if(typeof turf==='undefined'||!turf.booleanPointInPolygon)return 'none';
