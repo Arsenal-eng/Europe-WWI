@@ -645,7 +645,8 @@ const MOBILIZATION_BASE={
  AUSTRO_HUNGARY:{max:7800,standing:390,weekly:58,modern:.22,artillery:.27},
  ITA:{max:5615,standing:300,weekly:105,modern:.68,artillery:.72},
  TUR:{max:2850,standing:215,weekly:62,modern:.30,artillery:.36},
- SRB:{max:707,standing:150,weekly:25,modern:.52,artillery:.48},
+ SRB:{max:900,standing:220,weekly:38,modern:.62,artillery:.58},
+ YUG:{max:3600,standing:620,weekly:135,modern:.82,artillery:.78},
  BEL:{max:365,standing:120,weekly:18,modern:.68,artillery:.62},
  BGR:{max:1200,standing:60,weekly:34,modern:.60,artillery:.58},
  ROU:{max:750,standing:100,weekly:28,modern:.55,artillery:.50},
@@ -655,6 +656,9 @@ const MOBILIZATION_BASE={
  PRT:{max:100,standing:30,weekly:6,modern:.52,artillery:.40},
  USA:{max:4700,standing:100,weekly:130,modern:.92,artillery:.80}
 };
+/* Сербская балансная миграция: усиление применяется и к уже существующим сохранениям. */
+const savedSerbianMilitary=(()=>{try{return JSON.parse(localStorage.getItem('wwi-military-state-v1')||'{}')}catch(_){return {}}})();
+if(savedSerbianMilitary.SRB){const sr=savedSerbianMilitary.SRB;sr.maxMobilization=Math.max(Number(sr.maxMobilization)||0,900);sr.mobilizationPerWeek=Math.max(Number(sr.mobilizationPerWeek)||0,38);sr.modernization=Math.max(Number(sr.modernization)||0,.62);sr.artillery=Math.max(Number(sr.artillery)||0,.58);if(!sr.startedMobilizing&&!(Number(sr.casualties)||0))sr.fielded=Math.max(Number(sr.fielded)||0,220);localStorage.setItem('wwi-military-state-v1',JSON.stringify(savedSerbianMilitary));}
 /* Балансная миграция: усиливаем мобилизационный потенциал России в старых сохранениях, не отменяя уже понесённые потери. */
 const savedRussianMilitary=(()=>{try{return JSON.parse(localStorage.getItem('wwi-military-state-v1')||'{}')}catch(_){return {}}})();
 if(savedRussianMilitary.RUSSIAN_EMPIRE){const rs=savedRussianMilitary.RUSSIAN_EMPIRE;rs.maxMobilization=Math.max(Number(rs.maxMobilization)||0,17000);rs.mobilizationPerWeek=Math.max(Number(rs.mobilizationPerWeek)||0,420);rs.modernization=Math.max(Number(rs.modernization)||0,.66);rs.artillery=Math.max(Number(rs.artillery)||0,.70);if(!rs.startedMobilizing&&!(Number(rs.casualties)||0))rs.fielded=Math.max(Number(rs.fielded)||0,1450);localStorage.setItem('wwi-military-state-v1',JSON.stringify(savedRussianMilitary));}
@@ -733,7 +737,9 @@ const NATIONAL_ABILITIES={
  ITA:{name:'Недавнее объединение',icon:'⚖️',description:'Региональные различия и незавершённая интеграция государства осложняют мобилизацию и координацию армии.',effects:'Мобилизация −22%; боевой коэффициент ниже.'},
  AUSTRO_HUNGARY:{name:'Наследие Габсбургов',icon:'🦅',description:'Многонациональная монархия сталкивается с языковыми, политическими и административными конфликтами.',effects:'Мобилизация −23%; повышенное дезертирство и потери личного состава.'},
  RUSSIAN_EMPIRE:{name:'Русские не сдаются!',icon:'🛡️',description:'Национально-патриотическая оборона имперских земель особенно ожесточённа против армий неславянских держав.',effects:'Оборона российских провинций против неславянских противников получает крупный бонус.'},
- TUR:{name:'Сохранение традиций',icon:'☾',description:'Военная система Османской империи ограничена устаревшей организацией, вооружением и медленной модернизацией.',effects:'Модернизация и артиллерийская эффективность остаются низкими.'}
+ TUR:{name:'Сохранение традиций',icon:'☾',description:'Военная система Османской империи ограничена устаревшей организацией, вооружением и медленной модернизацией.',effects:'Модернизация и артиллерийская эффективность остаются низкими.'},
+ SRB:{name:'Родные края',icon:'🦅',description:'Сербская армия упорно защищает родную землю. Даже после поражения сопротивление может перерасти в мощное партизанское восстание и объединение южных славян.',effects:'Оборона Сербии усилена; после полного поражения есть шанс появления сильного партизанского движения и Югославии.'},
+ YUG:{name:'Родные края',icon:'🦅',description:'Партизанское движение объединяет южнославянские земли, опираясь на местную поддержку и знание территории.',effects:'Повышенная мобилизация и боевой дух; сильная армия освобождения.'}
 };
 function renderNationalAbility(key){
  const box=document.getElementById('national-ability');if(!box)return;
@@ -1135,7 +1141,7 @@ function runBattle(war,edge,frontAllocations){
  const layerIndex=layer=>regionLayers.indexOf(layer);
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
- const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.46;if(k==='TUR')modifier*=.54;if(k==='FRA')modifier*=1.18;if(k==='DEU')modifier*=1.08;if(k==='ITA')modifier*=.90;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;const supply=k==='RUSSIAN_EMPIRE'?Number(s.supply??1):1,fuel=fuelReadiness(k),metal=metalReadiness(k);let armor=1;if(eventState.flags['vezdekhod_mass_production']&&k==='RUSSIAN_EMPIRE')armor*=1.04;if(eventState.flags['mark_iv_mass_production']&&(k==='GBR'||k==='BRITISH_EMPIRE'))armor*=1.05;if(eventState.flags['a7v_mass_production']&&k==='DEU')armor*=1.03;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier*armor*supply*(.75+.25*fuel)*(.65+.35*metal)*(k==='RUSSIAN_EMPIRE'&&side===attackSide&&currentGameDate().getUTCFullYear()===1914?1.18:1)},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(['SRB','MNE'].includes(target.feature.properties.cid)&&keys.includes(target.feature.properties.cid))value*=1.65}if(side===attackSide&&isMountainRegion(target.feature))value*=.58;if(edge.seaCrossing&&side===attackSide)value*=.62;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);if(side===attackSide&&counterattack&&keys.includes('FRA'))value*=1.38;if(side===defendSide&&stateParent(target.feature.properties.cid)==='RUSSIAN_EMPIRE'&&keys.includes('RUSSIAN_EMPIRE')&&!['RUSSIAN_EMPIRE','SRB','MNE','BGR'].includes(attackSide==='attacker'?war.attackerState:war.defenderState))value*=1.55;return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
+ const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.46;if(k==='TUR')modifier*=.54;if(k==='YUG')modifier*=1.62;if(k==='FRA')modifier*=1.18;if(k==='DEU')modifier*=1.08;if(k==='ITA')modifier*=.90;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;const supply=k==='RUSSIAN_EMPIRE'?Number(s.supply??1):1,fuel=fuelReadiness(k),metal=metalReadiness(k);let armor=1;if(eventState.flags['vezdekhod_mass_production']&&k==='RUSSIAN_EMPIRE')armor*=1.04;if(eventState.flags['mark_iv_mass_production']&&(k==='GBR'||k==='BRITISH_EMPIRE'))armor*=1.05;if(eventState.flags['a7v_mass_production']&&k==='DEU')armor*=1.03;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier*armor*supply*(.75+.25*fuel)*(.65+.35*metal)*(k==='RUSSIAN_EMPIRE'&&side===attackSide&&currentGameDate().getUTCFullYear()===1914?1.18:1)},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(['SRB','MNE'].includes(target.feature.properties.cid)&&keys.includes(target.feature.properties.cid))value*=1.65;if(target.feature.properties.cid==='SRB'&&keys.includes('SRB'))value*=1.75}if(side===attackSide&&isMountainRegion(target.feature))value*=.58;if(edge.seaCrossing&&side===attackSide)value*=.62;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);if(side===attackSide&&counterattack&&keys.includes('FRA'))value*=1.38;if(side===defendSide&&stateParent(target.feature.properties.cid)==='RUSSIAN_EMPIRE'&&keys.includes('RUSSIAN_EMPIRE')&&!['RUSSIAN_EMPIRE','SRB','MNE','BGR'].includes(attackSide==='attacker'?war.attackerState:war.defenderState))value*=1.55;return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
  const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.08,won=Math.random()<as/(as+ds),intensity=.006+Math.random()*.012;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
@@ -1169,6 +1175,7 @@ async function processMilitaryWeek(event){
    const edge=chooseFrontEdge(live,attackerAllocation,defenderAllocation);
    runBattle(war,edge,{attacker:attackerAllocation,defender:defenderAllocation});
   }
+  if(eventState.flags['serbia_capitulated']&&!eventState.flags['serbia_partisan_roll_done'])eventSerbianPartisanUprising();
   const finalSituation=analyzeFrontSituation(war,graph);
   war.frontSituation={attacker:finalSituation.summary.attacker,defender:finalSituation.summary.defender};
   if(!currentFrontEdges(war,graph).length){war.status='ended';war.result='Фронт ликвидирован';}
@@ -1382,6 +1389,25 @@ function eventCreateNamedCountry(cid,name,color,names,fromCids,flag){
  localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
  buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();renderMilitaryPanel();persistMilitary();
  return moved;
+}
+function eventSerbianPartisanUprising(){
+ if(eventState.flags['serbia_partisans_formed']||!eventState.flags['serbia_capitulated'])return false;
+ eventState.flags['serbia_partisan_roll_done']=true;
+ if(Math.random()>=.45){eventState.history.push({id:'serbian_partisans_failed',title:'Сербское сопротивление не смогло объединиться',date:currentGameDate().toISOString().slice(0,10)});persistEvents();return false}
+ const cid='YUG',name='Югославское народное движение';
+ colors[cid]='#6d9b78';sourceCountry[cid]=name;
+ stateOverrides[cid]={independent:true,name,color:colors[cid]};
+ eventTransferOriginalRegions(['SRB','MNE'],cid);
+ eventTransferNamedRegions(['Bosnia','Bosnia Krajina','North Bosnia','Podrinje','Tropolje','Herzegovina','Cattaro','Central Croatian','Slavonia','Border Croatia','New Border Slavonia','Zagreb','North Dalmatia','South Dalmatia','Rijeka','Krain','Ljubljana','Prekmurje','Litoral','Istria','Zara','Ragusa'],cid,['AUT','HUN','BIH','DAL','HER','AUSTRO_HUNGARY']);
+ eventState.flags['serbia_partisans_formed']=true;
+ eventState.flags['yugoslavia_formed']=true;
+ const y=getMilitaryState(cid);y.maxMobilization=Math.max(y.maxMobilization,3600);y.fielded=Math.max(y.fielded,620);y.mobilizationPerWeek=Math.max(y.mobilizationPerWeek,135);y.modernization=Math.max(y.modernization,.82);y.artillery=Math.max(y.artillery,.78);y.startedMobilizing=true;
+ localStorage.setItem('wwi-state-overrides',JSON.stringify(stateOverrides));
+ const enemies=['AUSTRO_HUNGARY','BGR','TUR'].filter(x=>regionByCid[x]?.length||((compositeStates[x]?.parts||[]).some(p=>regionByCid[p]?.length)));
+ if(enemies.length)startMilitaryWar({type:'international',attacker:cid,defender:enemies[0],attackerParts:[cid],defenderParts:enemies});
+ eventState.history.push({id:'serbian_partisans_formed',title:'Партизаны поднимают восстание и провозглашают Югославию',date:currentGameDate().toISOString().slice(0,10)});
+ persistEvents();persistMilitary();buildList();populateWarSelectors();populateMilitarySelector();refreshPoliticalMap();renderMilitaryPanel();
+ return true;
 }
 function eventCreateHistoricalYugoslavia(){
  if(!colors.YUG)colors.YUG='#6d9b78';
