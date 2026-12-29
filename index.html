@@ -147,6 +147,14 @@ aside{min-width:0;max-height:calc(100dvh - 94px);overflow-y:auto;overflow-x:hidd
 
 .national-ability{margin:8px 0;padding:9px;background:#17232d;border:1px solid #806b45;border-left:3px solid #c7a86a}.ability-title{font:bold 12px Arial;color:#f0d39a;margin-bottom:5px}.ability-desc,.ability-effects{font:10px/1.45 Arial;color:#d0d5d8}.ability-effects{margin-top:5px;color:#e3c88e}
 /* COUNTRYBALLS MODE */
+.countryball .accessory.ushanka{top:-13px;width:31px;height:17px;border-radius:12px 12px 5px 5px;background:linear-gradient(#d5d0c4 0 42%,#756f64 44% 100%);border:1px solid #37342f;color:transparent}
+.countryball .accessory.ushanka:before,.countryball .accessory.ushanka:after{content:"";position:absolute;top:7px;width:7px;height:10px;background:#a9a397;border:1px solid #37342f}
+.countryball .accessory.ushanka:before{left:-3px;border-radius:0 0 4px 4px}.countryball .accessory.ushanka:after{right:-3px;border-radius:0 0 4px 4px}
+.countryball .accessory.boater{top:-10px;width:32px;height:12px;border-radius:50%;background:#d6bd78;border:1px solid #715b31;color:transparent}
+.countryball .accessory.boater:before{content:"";position:absolute;left:8px;top:-8px;width:14px;height:9px;border-radius:5px 5px 1px 1px;background:#e5d39a;border:1px solid #715b31}
+.countryball .accessory.fez{top:-12px;width:17px;height:18px;border-radius:3px 3px 2px 2px;background:#a51e2b;border:1px solid #57131b;color:transparent}
+.countryball .accessory.fez:after{content:"";position:absolute;right:1px;top:-6px;width:1px;height:8px;background:#e8d39b;transform:rotate(25deg)}
+
 .countryball-map-icon{background:transparent!important;border:0!important;display:flex;align-items:center;justify-content:center;overflow:visible}
 .countryball{position:relative;width:42px;height:42px;border-radius:50%;border:2px solid #25221d;box-shadow:0 2px 5px #000b,inset 0 1px 3px #fff9;background:#fff;overflow:visible}
 .countryball img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;border:0}
@@ -302,10 +310,10 @@ function largestFlagAnchor(features){
  try{return turf.pointOnFeature(pieces[0].piece).geometry.coordinates}catch(_){return null}
 }
 let countryballsMode=false;
-const countryballTraits={RUSSIAN_EMPIRE:{hat:'🧢'},RUS:{hat:'🧢'},USSR:{hat:'🧢'},TUR:{hat:'🟥',wrinkles:true},GBR:{hat:'🎩',monocle:true},FRA:{hat:'👒',moustache:true},DEU:{hat:'🪖'},SRB:{headband:true},ESP:{headband:true},PRT:{headband:true},CHE:{sleepy:true}};
+const countryballTraits={RUSSIAN_EMPIRE:{hat:'ushanka'},RUS:{hat:'ushanka'},USSR:{hat:'ushanka'},TUR:{hat:'fez',wrinkles:true},GBR:{hat:'🎩',monocle:true},FRA:{hat:'boater',moustache:true},DEU:{hat:'🪖'},SRB:{headband:true},ESP:{headband:true},PRT:{headband:true},CHE:{sleepy:true}};
 function countryballMarkup(parent,main,url,label){
  const t=countryballTraits[parent]||countryballTraits[main]||countryballTraits[stateMainPart(parent)]||{};
- const hat=t.hat?(parent==='TUR'?'<span class="accessory" style="background:#b21f2d;color:#f1d49b;border:1px solid #6b1720;border-radius:3px;padding:4px 8px;font-size:9px">OTTOMAN</span>':'<span class="accessory">'+t.hat+'</span>'):'';
+ const hat=t.hat?'<span class="accessory '+(t.hat==='ushanka'?'ushanka':t.hat==='boater'?'boater':t.hat==='fez'?'fez':'')+'">'+(t.hat==='ushanka'?'':t.hat==='boater'?'':t.hat==='fez'?'':t.hat)+'</span>':'';
  return '<div class="countryball '+(t.sleepy?'sleepy':'')+'"><img src="'+url+'" alt="'+escapeHtml(label)+'" loading="lazy" referrerpolicy="no-referrer">'+hat+(t.monocle?'<span class="monocle"></span>':'')+(t.moustache?'<span class="moustache">〰</span>':'')+(t.headband?'<span class="headband">✥</span>':'')+(t.wrinkles?'<span class="wrinkles"></span>':'')+'</div><span class="ball-label">'+escapeHtml(label)+'</span>';
 }
 
