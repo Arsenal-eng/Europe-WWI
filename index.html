@@ -129,6 +129,10 @@ aside{min-width:0;max-height:calc(100dvh - 94px);overflow-y:auto;overflow-x:hidd
  .map-mode-toggle{left:10px;bottom:10px;padding:6px 8px;max-width:calc(100% - 20px);font-size:10px}
  .desk-controls{top:121px;right:10px;gap:3px;padding:4px}
  .desk-controls button{padding:4px 7px;font-size:10px}
+ .national-ability{margin:8px 0;padding:9px;background:#17232d;border:1px solid #806b45;border-left:3px solid #c7a86a}
+ .ability-title{font:bold 12px Arial;color:#f0d39a;margin-bottom:5px}
+ .ability-desc,.ability-effects{font:10px/1.45 Arial;color:#d0d5d8}
+ .ability-effects{margin-top:5px;color:#e3c88e}
  #loading{top:8px;left:8px;max-width:calc(100% - 16px)}
  #map-render-status{top:8px;right:8px;max-width:55%}
  #map-log-panel{max-width:100%;margin:8px 0}
@@ -154,6 +158,7 @@ aside{min-width:0;max-height:calc(100dvh - 94px);overflow-y:auto;overflow-x:hidd
   <div class="muted" style="font:10px/1.4 Arial;margin-bottom:8px">Максимум мобилизации — ориентировочная общая ёмкость людских ресурсов (тыс. человек). Фактическая армия растёт постепенно, каждую игровую неделю.</div>
   <label for="military-country" style="display:block;font:10px Arial;color:var(--muted);margin:5px 0">Государство</label>
   <select id="military-country" class="search"></select>
+  <div id="national-ability" class="national-ability"></div>
   <div class="stats" style="margin-top:4px">
    <div class="stat"><b id="mil-max">—</b><small>Макс. мобилизация · тыс.</small></div>
    <div class="stat"><b id="mil-fielded">—</b><small>В строю · тыс.</small></div>
@@ -635,9 +640,9 @@ const MOBILIZATION_BASE={
  DEU:{max:12200,standing:740,weekly:330,modern:.96,artillery:.96},
  RUSSIAN_EMPIRE:{max:17000,standing:1450,weekly:420,modern:.66,artillery:.70},
  FRA:{max:9000,standing:780,weekly:250,modern:.94,artillery:.96},
- GBR:{max:8900,standing:250,weekly:150,modern:.96,artillery:.82},
- AUSTRO_HUNGARY:{max:7800,standing:390,weekly:75,modern:.22,artillery:.27},
- ITA:{max:5615,standing:300,weekly:135,modern:.68,artillery:.72},
+ GBR:{max:18000,standing:250,weekly:165,modern:.96,artillery:.82},
+ AUSTRO_HUNGARY:{max:7800,standing:390,weekly:58,modern:.22,artillery:.27},
+ ITA:{max:5615,standing:300,weekly:105,modern:.68,artillery:.72},
  TUR:{max:2850,standing:215,weekly:62,modern:.30,artillery:.36},
  SRB:{max:707,standing:150,weekly:25,modern:.52,artillery:.48},
  BEL:{max:365,standing:120,weekly:18,modern:.68,artillery:.62},
@@ -700,7 +705,7 @@ const METAL_BALANCE_MIGRATION_KEY='wwi-metal-balance-v2';if(localStorage.getItem
 const METAL_BASINS=[{lat:51.5,lon:7.2,radius:1.35,rate:34},{lat:50.4,lon:6.8,radius:1.1,rate:18},{lat:49.5,lon:5.8,radius:1,rate:20},{lat:50.1,lon:19,radius:1.25,rate:22},{lat:48.0,lon:38.0,radius:2.0,rate:20},{lat:47.9,lon:33.4,radius:.9,rate:10},{lat:56.8,lon:60.6,radius:2.4,rate:24},{lat:67.8,lon:20.2,radius:1.1,rate:12},{lat:53.4,lon:-2.3,radius:1.5,rate:24},{lat:41.7,lon:-4.7,radius:1.5,rate:12},{lat:40.8,lon:-4,radius:1.6,rate:8},{lat:40.7,lon:-80,radius:2.3,rate:35},{lat:42.3,lon:-83,radius:2,rate:24},{lat:37.5,lon:127.5,radius:1.8,rate:8},{lat:35.7,lon:139.7,radius:1.4,rate:6}];
 function regionMetalProduction(feature){const p=feature?.properties||{},name=String(p.name||'').toLowerCase();const named=[[/рур|ruhr|дортмунд|dortmund|(?:^|[\s-])essen(?:$|[\s-])/i,34],[/саар|saarland|saar\b/i,18],[/лотаринг|lorraine|метц|metz/i,20],[/силез|silesia|катовиц|katowice/i,22],[/донбасс|donbas|донецк|donetsk|краматор|kramatorsk/i,12],[/north luhansk|northern donetsk|luhansk|луганск/i,7],[/rostov-dombass/i,8],[/крив(ой|ого) рог|kryvyi|krivoy rog/i,10],[/днепропетров|dnipropetrovsk/i,7],[/харьков|харків|kharkov/i,4],[/москва|moscow/i,4],[/тула|tula/i,4],[/петроград|petrograd|st petersburg/i,5],[/удмурт|udmurtia/i,3],[/кузнецк|kuznetsk/i,10],[/кир(у|ю)на|kiruna|гельливаре|gallivare/i,12],[/ланкашир|lancashire|йоркшир|yorkshire|бирмингем|birmingham/i,24],[/бильбао|bilbao|астури|asturias/i,12],[/питтсбург|pittsburgh|пенсильван|pennsylvania/i,35],[/кливленд|cleveland|детройт|detroit/i,24],[/аншань|аньшань|anshan/i,8],[/ямагути|yamaguchi|кюсю|kyushu/i,6]];for(const [re,rate] of named)if(re.test(name))return rate;let center;try{center=turf.centroid(feature).geometry.coordinates}catch(_){return 0}let best=0;for(const basin of METAL_BASINS){const dx=(center[0]-basin.lon)*Math.cos(basin.lat*Math.PI/180),dy=center[1]-basin.lat,d=Math.hypot(dx,dy);if(d<basin.radius)best=Math.max(best,basin.rate*(1-d/basin.radius*.5))}return Math.round(best*10)/10}
 function metalState(key){if(!metalStates[key])metalStates[key]={stock:key==='RUSSIAN_EMPIRE'?220:90,lastMonth:'',production:0,consumption:0,readiness:1};return metalStates[key]}
-function countryMetalProduction(key){let total=0,count=0;for(const [cid,layers] of Object.entries(regionByCid))if(militaryStateKey(cid)===key)for(const layer of layers){const rate=regionMetalProduction(layer.feature);if(rate>0){total+=rate;count++}}return{total:Math.round(total*10)/10,count}}
+function countryMetalProduction(key){let total=0,count=0;for(const [cid,layers] of Object.entries(regionByCid))if(militaryStateKey(cid)===key)for(const layer of layers){const rate=regionMetalProduction(layer.feature);if(rate>0){total+=rate;count++}}if(key==='DEU')total*=1.15;return{total:Math.round(total*10)/10,count}}
 function countryMetalDemand(key){const state=getMilitaryState(key),army=Math.max(0,state.fielded||0),tech=1+(state.modernization||0)*.6+(state.artillery||0)*.75,warFactor=activeWars.some(w=>w.status==='active'&&(sideMilitaryKeys(w,'attacker').includes(key)||sideMilitaryKeys(w,'defender').includes(key)))?1.55:1;return Math.max(1,Math.round(army*.025*tech*warFactor*100)/100)}
 function updateMonthlyMetal(date){const d=date instanceof Date?date:new Date(date),month=d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0'),keys=[...new Set(Object.keys(regionByCid).map(militaryStateKey))];for(const key of keys){const m=metalState(key);if(m.lastMonth===month)continue;const production=countryMetalProduction(key),consumption=countryMetalDemand(key);m.production=production.total;m.consumption=consumption;m.stock=Math.max(0,Math.min(1200,m.stock+production.total-consumption));m.readiness=consumption>0?Math.min(1,m.stock/Math.max(1,consumption*2)):1;m.lastMonth=month}localStorage.setItem(METAL_STORAGE_KEY,JSON.stringify(metalStates));renderMilitaryPanel()}
 function metalReadiness(key){return Math.max(.12,Math.min(1,Number(metalState(key).readiness??1)))}
@@ -719,10 +724,25 @@ function populateMilitarySelector(){
  if(selectedMilitaryState)select.value=selectedMilitaryState;
 }
 function fmtThousands(n){return Math.round(Number(n)||0).toLocaleString('ru-RU')}
+const NATIONAL_ABILITIES={
+ GBR:{name:'Империя номер 1',icon:'👑',description:'Огромный людской резерв Индии и колоний. Потенциал велик, но переброска и подготовка колониальных частей ограничивают темп.',effects:'Мобилизационный резерв ×2,02; колониальная мобилизация развёртывается постепенно.'},
+ FRA:{name:'Прах Наполеона',icon:'⚔️',description:'Французская армия особенно опасна в ответных ударах и восстановлении потерянных позиций.',effects:'Вероятность контратаки выше; контратаки сильнее обычного наступления.'},
+ DEU:{name:'Кровь и сталь',icon:'🏭',description:'Высокая промышленная концентрация, развитая металлургия и сильная государственная интеграция.',effects:'Производство металла +15%; боевой вклад модернизации усилен.'},
+ ITA:{name:'Недавнее объединение',icon:'⚖️',description:'Региональные различия и незавершённая интеграция государства осложняют мобилизацию и координацию армии.',effects:'Мобилизация −22%; боевой коэффициент ниже.'},
+ AUSTRO_HUNGARY:{name:'Наследие Габсбургов',icon:'🦅',description:'Многонациональная монархия сталкивается с языковыми, политическими и административными конфликтами.',effects:'Мобилизация −23%; повышенное дезертирство и потери личного состава.'},
+ RUSSIAN_EMPIRE:{name:'Русские не сдаются!',icon:'🛡️',description:'Национально-патриотическая оборона имперских земель особенно ожесточённа против армий неславянских держав.',effects:'Оборона российских провинций против неславянских противников получает крупный бонус.'},
+ TUR:{name:'Сохранение традиций',icon:'☾',description:'Военная система Османской империи ограничена устаревшей организацией, вооружением и медленной модернизацией.',effects:'Модернизация и артиллерийская эффективность остаются низкими.'}
+};
+function renderNationalAbility(key){
+ const box=document.getElementById('national-ability');if(!box)return;
+ const a=NATIONAL_ABILITIES[key];
+ box.innerHTML=a?'<div class="ability-title">'+a.icon+' '+escapeHtml(a.name)+'</div><div class="ability-desc">'+escapeHtml(a.description)+'</div><div class="ability-effects">'+escapeHtml(a.effects)+'</div>':'<div class="ability-title">Национальная способность</div><div class="ability-desc">Для этой державы особая способность пока не назначена.</div>';
+}
+
 function renderMilitaryPanel(){
  const key=selectedMilitaryState||document.getElementById('military-country')?.value;
  if(!key)return;
- const s=getMilitaryState(key);
+ const s=getMilitaryState(key);renderNationalAbility(key);
  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
  put('mil-max',fmtThousands(s.maxMobilization));
  put('mil-fielded',fmtThousands(s.fielded));
@@ -894,7 +914,8 @@ function updateRussianLogistics(date){
 function mobilizeOneWeek(key){
  const s=getMilitaryState(key);if(!s.startedMobilizing)return 0;
  const transport=key==='RUSSIAN_EMPIRE'?Math.max(.45,Number(s.supply??1)):1;
- const added=Math.min(Math.round(s.mobilizationPerWeek*transport),Math.max(0,s.maxMobilization-s.fielded-s.casualties));
+ const abilityRate=key==='ITA'?.78:key==='AUSTRO_HUNGARY'?.77:1;
+ const added=Math.min(Math.round(s.mobilizationPerWeek*transport*abilityRate),Math.max(0,s.maxMobilization-s.fielded-s.casualties));
  s.fielded+=added;return added;
 }
 function changeRegionOwner(layer,newCid){
@@ -1060,7 +1081,7 @@ function chooseFrontEdge(edges,attackerAllocation,defenderAllocation){
  return weighted[weighted.length-1]?.edge||edges[0];
 }
 function applySideLoss(war,side,loss){
- const keys=sideMilitaryKeys(war,side),total=keys.reduce((n,k)=>n+getMilitaryState(k).fielded,0);let left=loss;
+ const keys=sideMilitaryKeys(war,side),total=keys.reduce((n,k)=>n+getMilitaryState(k).fielded,0);if(keys.includes('AUSTRO_HUNGARY'))loss=Math.round(loss*1.28);if(keys.includes('ITA'))loss=Math.round(loss*1.10);let left=loss;
  keys.forEach((key,i)=>{const s=getMilitaryState(key),part=i===keys.length-1?left:Math.min(s.fielded,Math.round(loss*(total?s.fielded/total:0))),actual=Math.min(s.fielded,part);s.fielded-=actual;s.casualties+=actual;left-=actual});
 }
 // Штабная анимация: крупная стрелка рисуется карандашом, затем ластик стирает её по-настоящему.
@@ -1100,7 +1121,8 @@ function animateBattleArrow(fromLayer,toLayer,war,side,engaged){
  }catch(error){console.warn('Battle animation skipped',error)}
 }
 function runBattle(war,edge,frontAllocations){
- const counterattack=Math.random()<.15,attackSide=counterattack?'defender':'attacker',defendSide=counterattack?'attacker':'defender';
+ const frenchDefending=war.defenderState==='FRA';
+ const counterattack=Math.random()<(frenchDefending?.42:.15),attackSide=counterattack?'defender':'attacker',defendSide=counterattack?'attacker':'defender';
  const attackingState=attackSide==='attacker'?war.attackerState:war.defenderState,defendingState=defendSide==='attacker'?war.attackerState:war.defenderState,target=counterattack?edge.attacker:edge.defender;
  const aTotal=sideArmyTotal(war,attackSide),dTotal=sideArmyTotal(war,defendSide),aIndex=regionLayers.indexOf(counterattack?edge.defender:edge.attacker),dIndex=regionLayers.indexOf(counterattack?edge.attacker:edge.defender),aSector=frontAllocations?.[attackSide]?.[aIndex]||aTotal*.035,dSector=frontAllocations?.[defendSide]?.[dIndex]||dTotal*.035,aEngaged=Math.min(aTotal,Math.max(100,Math.round(aSector*.22))),dEngaged=Math.min(dTotal,Math.max(100,Math.round(dSector*.22)));
  if(aEngaged<100||dEngaged<100)return null;
@@ -1111,7 +1133,7 @@ function runBattle(war,edge,frontAllocations){
  const layerIndex=layer=>regionLayers.indexOf(layer);
  const aPos=situation[attackSide].get(layerIndex(attackerLayer))||{status:'normal',enemy:0};
  const dPos=situation[defendSide].get(layerIndex(defenderLayer))||{status:'normal',enemy:0};
- const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.46;if(k==='TUR')modifier*=.54;if(k==='FRA')modifier*=1.18;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;const supply=k==='RUSSIAN_EMPIRE'?Number(s.supply??1):1,fuel=fuelReadiness(k),metal=metalReadiness(k);let armor=1;if(eventState.flags['vezdekhod_mass_production']&&k==='RUSSIAN_EMPIRE')armor*=1.04;if(eventState.flags['mark_iv_mass_production']&&(k==='GBR'||k==='BRITISH_EMPIRE'))armor*=1.05;if(eventState.flags['a7v_mass_production']&&k==='DEU')armor*=1.03;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier*armor*supply*(.75+.25*fuel)*(.65+.35*metal)*(k==='RUSSIAN_EMPIRE'&&side===attackSide&&currentGameDate().getUTCFullYear()===1914?1.18:1)},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(['SRB','MNE'].includes(target.feature.properties.cid)&&keys.includes(target.feature.properties.cid))value*=1.65}if(side===attackSide&&isMountainRegion(target.feature))value*=.58;if(edge.seaCrossing&&side===attackSide)value*=.62;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
+ const score=(side,engaged,pos)=>{const keys=sideMilitaryKeys(war,side),total=sideArmyTotal(war,side);let value=keys.reduce((n,k)=>{const s=getMilitaryState(k);let modifier=1;if(k==='AUSTRO_HUNGARY')modifier*=.46;if(k==='TUR')modifier*=.54;if(k==='FRA')modifier*=1.18;if(k==='DEU')modifier*=1.08;if(k==='ITA')modifier*=.90;if(k==='RUSSIAN_EMPIRE'&&keys.includes('TUR'))modifier*=1.16;const supply=k==='RUSSIAN_EMPIRE'?Number(s.supply??1):1,fuel=fuelReadiness(k),metal=metalReadiness(k);let armor=1;if(eventState.flags['vezdekhod_mass_production']&&k==='RUSSIAN_EMPIRE')armor*=1.04;if(eventState.flags['mark_iv_mass_production']&&(k==='GBR'||k==='BRITISH_EMPIRE'))armor*=1.05;if(eventState.flags['a7v_mass_production']&&k==='DEU')armor*=1.03;return n+s.fielded*(.72+s.modernization*.48+s.artillery*.22)*modifier*armor*supply*(.75+.25*fuel)*(.65+.35*metal)*(k==='RUSSIAN_EMPIRE'&&side===attackSide&&currentGameDate().getUTCFullYear()===1914?1.18:1)},0);if(side===defendSide){value*=regionDefenseMultiplier(target.feature);if(['SRB','MNE'].includes(target.feature.properties.cid)&&keys.includes(target.feature.properties.cid))value*=1.65}if(side===attackSide&&isMountainRegion(target.feature))value*=.58;if(edge.seaCrossing&&side===attackSide)value*=.62;let position=1;if(pos.status==='encircled')position=side===defendSide?.48:.72;else if(pos.status==='isolated')position=side===defendSide?.68:.82;else if(pos.status==='exposed')position=side===defendSide?.82:1.04;else if(side===attackSide)position=Math.min(1.24,1+pos.enemy*.08);if(side===attackSide&&counterattack&&keys.includes('FRA'))value*=1.38;if(side===defendSide&&target.feature.properties.cid==='RUS'&&keys.includes('RUSSIAN_EMPIRE')&&!['RUSSIAN_EMPIRE','DEU','FRA','GBR','ITA','AUSTRO_HUNGARY','SRB','MNE','BGR'].includes(attackSide==='attacker'?war.attackerState:war.defenderState))value*=1.55;return Math.max(1,value*position*(engaged/Math.max(1,total))*(.8+Math.random()*.4))};
  const as=score(attackSide,aEngaged,aPos),ds=score(defendSide,dEngaged,dPos)*1.08,won=Math.random()<as/(as+ds),intensity=.006+Math.random()*.012;
  const aLoss=Math.min(aTotal,Math.max(1,Math.round(aEngaged*intensity*(won?.75:1.15)))),dLoss=Math.min(dTotal,Math.max(1,Math.round(dEngaged*intensity*(won?1.15:.75))));
  applySideLoss(war,attackSide,aLoss);applySideLoss(war,defendSide,dLoss);let captured='';
